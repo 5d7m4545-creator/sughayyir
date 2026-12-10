@@ -39,9 +39,16 @@ func run() -> void:
 	var fl := _floor(Vector3(60, 1, 60), Vector3(0, -0.5, 0))
 	var h := _hero(Vector3(0, 0.05, 0))
 	await _settle(h)
+	# wait for a stable landing (slow CI machines run the first physics ticks late)
+	var still := 0
+	for i in 240:
+		await t.get_tree().physics_frame
+		still = still + 1 if h.is_on_floor() and absf(h.velocity.y) < 0.01 else 0
+		if still >= 5: break
 	t.check(h.is_on_floor(), "hero stands on the floor")
+	var state := "mode=%s floor=%s vy=%.2f y=%.3f" % [h.mode, h.is_on_floor(), h.velocity.y, h.global_position.y]
 	var a := await _jump_apex(h)
-	t.check(absf(a - 2.0) < 0.1, "test_jump_height: apex %.2f ≈ 2.0" % a)
+	t.check(absf(a - 2.0) < 0.1, "test_jump_height: apex %.2f ≈ 2.0 (before: %s)" % [a, state])
 	# flutter: second press in the air adds about 1.0
 	var y0 := h.global_position.y
 	h.s_jump = true
