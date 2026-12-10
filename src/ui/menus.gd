@@ -8,6 +8,7 @@ signal open_chapter(i: int)
 signal resume
 signal restart_checkpoint
 signal to_title
+signal edit_layout
 
 var root: Control
 var panel: Control
@@ -101,6 +102,7 @@ func show_settings(back: Callable) -> void:
 	_lbl(v, "الإعدادات", 40, Color("ffb347"))
 	var s: Dictionary = Game.settings
 	_choice(v, "الجودة", ["خفيفة", "وسط", "عالية", "تلقائي"], ["low", "mid", "high", "auto"], s.quality, "quality")
+	_choice(v, "الإطارات", ["30", "60", "90", "120"], [30, 60, 90, 120], int(s.fps), "fps")
 	_slider(v, "الموسيقى", "music", 0.0, 1.0)
 	_slider(v, "المؤثرات", "sfx", 0.0, 1.0)
 	_slider(v, "حجم الأزرار", "button_scale", 0.7, 1.4)
@@ -108,6 +110,11 @@ func show_settings(back: Callable) -> void:
 	_toggle(v, "وضع اليد اليسرى", "left_hand")
 	_toggle(v, "الاهتزاز", "vibration")
 	_toggle(v, "التلميحات", "hints")
+	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation", 16); tools.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(tools)
+	_btn(tools, "ترتيب الأزرار ✋", func(): edit_layout.emit()).custom_minimum_size = Vector2(300, 70)
+	var cp := _btn(tools, "نسخ سجل الأخطاء 📋", func(): pass)
+	cp.custom_minimum_size = Vector2(300, 70)
+	cp.pressed.connect(func(): Game.copy_error_log(); cp.text = "انْسخ ✓ الصقه لنا")
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h)
 	_btn(h, "رجوع", func(): _back.call()).custom_minimum_size = Vector2(260, 70)
 	var wipe := _btn(h, "مسح التقدم", func(): pass)
@@ -129,13 +136,13 @@ func _row(v: Node, label: String) -> HBoxContainer:
 	var l := Label.new(); l.text = label; l.custom_minimum_size = Vector2(260, 0); h.add_child(l)
 	return h
 
-func _choice(v: Node, label: String, names: Array, keys: Array, cur: String, key: String) -> void:
+func _choice(v: Node, label: String, names: Array, keys: Array, cur, key: String) -> void:
 	var h := _row(v, label)
 	var group: Array[Button] = []
 	for i in names.size():
 		var b := Button.new(); b.text = names[i]; b.toggle_mode = true; b.button_pressed = keys[i] == cur; b.custom_minimum_size = Vector2(130, 60)
 		b.add_theme_font_size_override("font_size", 24)
-		var k: String = keys[i]
+		var k = keys[i]
 		b.pressed.connect(func():
 			for o in group: o.button_pressed = o == b
 			Game.set_setting(key, k))

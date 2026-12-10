@@ -62,3 +62,6 @@ func _notification(what: int) -> void:
 	# pause automatically when the app goes to the background
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and world and world.mode == "play" and not _paused:
 		_pause()
+	# Android back button: opens the pause menu, or closes it (never quits mid-game)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and world and world.mode == "play":
+		_resume() if _paused else _pause()

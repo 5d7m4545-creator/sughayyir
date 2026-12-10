@@ -12,6 +12,8 @@ var settings := {
 	"music": 0.7, "sfx": 0.9,
 	"button_scale": 1.0, "left_hand": false,
 	"vibration": true, "cam_sens": 1.0, "hints": true,
+	"fps": 60,              # frame cap: 30 / 60 / 90 / 120 (addendum 1, Android)
+	"layout": {},           # touch-button positions edited in Settings (id -> [x, y] in screen fractions)
 }
 ## Progress: chapters_done counts finished chapters; current = the paper that is open (-1 = none).
 var data := {"chapters_done": 0, "current": -1, "checkpoint": "", "secrets": [], "size": 1.0, "intro_seen": false}
@@ -29,6 +31,7 @@ var touch_look := Vector2.ZERO   # camera drag delta (consumed by the camera rig
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().set_auto_accept_quit(false)   # save first, then quit
 	_setup_input()
 	load_game()
 	for i in 8:
@@ -123,6 +126,7 @@ func apply_settings() -> void:
 		render_scale = {"low": 0.6, "mid": 0.8, "high": 1.0}.get(q, 0.8)
 		_apply_scale()
 	_music.volume_db = linear_to_db(max(0.001, float(settings.music) * 0.5))
+	Engine.max_fps = clampi(int(settings.fps), 30, 120)
 	settings_changed.emit()
 
 func _apply_scale() -> void:
@@ -248,3 +252,24 @@ func play_music(root_hz := 220.0, tempo := 92.0) -> void:
 
 func stop_music() -> void:
 	_music.stop()
+
+# ───────────────────────── app lifecycle ─────────────────────────
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			save_game(); get_tree().quit()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			save_game()
+
+## Last lines of the engine log (user://logs/godot.log), for the «نسخ سجل الأخطاء» button.
+func error_log(max_lines := 300) -> String:
+	var path := "user://logs/godot.log"
+	var head := "صُغير %s | %s %s | %s | fps %.0f\n" % [ProjectSettings.get_setting("application/config/version", "?"),
+		OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), fps]
+	if not FileAccess.file_exists(path):
+		return head + "(no log file)"
+	var lines := FileAccess.get_file_as_string(path).split("\n")
+	return head + "\n".join(lines.slice(max(0, lines.size() - max_lines)))
+
+func copy_error_log() -> void:
+	DisplayServer.clipboard_set(error_log())
