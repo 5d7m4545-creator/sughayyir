@@ -1,0 +1,197 @@
+{
+ "room_desk": {
+  "layout_size": [
+   30,
+   18.75,
+   15
+  ],
+  "model_size": [
+   30.0,
+   18.75,
+   15.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 1296
+ },
+ "room_desk_drawer": {
+  "layout_size": [
+   20,
+   3.3,
+   16
+  ],
+  "model_size": [
+   20.0,
+   3.1,
+   15.675
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 1188
+ },
+ "room_chair": {
+  "layout_size": [
+   14,
+   26,
+   13
+  ],
+  "model_size": [
+   14.0,
+   26.0,
+   12.75
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 1080
+ },
+ "room_bookshelf": {
+  "layout_size": [
+   20,
+   22,
+   8
+  ],
+  "model_size": [
+   20.0,
+   22.0,
+   8.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 3888
+ },
+ "room_trash_bag": {
+  "layout_size": [
+   9,
+   15,
+   9
+  ],
+  "model_size": [
+   8.967,
+   14.581,
+   8.867
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 2300
+ },
+ "room_sink_cabinet": {
+  "layout_size": [
+   13,
+   24,
+   20
+  ],
+  "model_size": [
+   13.0,
+   23.751,
+   20.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 1070
+ },
+ "room_window": {
+  "layout_size": [
+   3,
+   30,
+   30
+  ],
+  "model_size": [
+   3.0,
+   30.0,
+   30.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 768
+ },
+ "room_fan": {
+  "layout_size": [
+   28,
+   9,
+   28.0
+  ],
+  "model_size": [
+   6.2,
+   8.6,
+   6.2
+  ],
+  "inside_box": true,
+  "touches_bottom": false,
+  "tris": 340
+ },
+ "room_fan_blades": {
+  "layout_size": [
+   28,
+   9,
+   28.0
+  ],
+  "model_size": [
+   27.8,
+   0.603,
+   27.8
+  ],
+  "inside_box": true,
+  "touches_bottom": false,
+  "tris": 1504
+ },
+ "room_ac": {
+  "layout_size": [
+   24,
+   8,
+   6
+  ],
+  "model_size": [
+   24.0,
+   8.0,
+   6.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 944
+ },
+ "room_door": {
+  "layout_size": [
+   22,
+   50,
+   2
+  ],
+  "model_size": [
+   22.0,
+   50.0,
+   2.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 972
+ },
+ "room_wardrobe": {
+  "layout_size": [
+   14,
+   60,
+   40
+  ],
+  "model_size": [
+   14.0,
+   60.0,
+   40.0
+  ],
+  "inside_box": true,
+  "touches_bottom": true,
+  "tris": 1188
+ },
+ "room_rug_sadu": {
+  "layout_size": [
+   38,
+   0.3,
+   44
+  ],
+  "model_size": [
+   38.002,
+   0.463,
+   44.002
+  ],
+  "inside_box": false,
+  "touches_bottom": true,
+  "tris": 4832
+ }
+}
