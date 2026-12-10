@@ -86,7 +86,7 @@ var _bones := {}
 var _rest := {}
 var _sockets := {}
 var _gear_nodes := {}
-var _mats: Array[StandardMaterial3D] = []
+var _mats: Array[ShaderMaterial] = []
 var _jig := {}                   # bone -> [angle, velocity] spring for pipe-cleaner wobble
 
 func _ready() -> void:
@@ -116,20 +116,32 @@ func _build_visual() -> void:
 	for i in skel.get_bone_count():
 		var n := skel.get_bone_name(i)
 		_bones[n] = i; _rest[n] = skel.get_bone_rest(i).basis.get_rotation_quaternion()
-	# warm rim light on every surface (CLAUDE.md: rim light on everything)
+	# materials: Godot versions of the Blender node materials (glTF keeps only flat colours)
+	var tile: Texture2D = load("res://assets/sughayyir/hero_paper.png")
+	var dec: Texture2D = load("res://assets/sughayyir/hero_decal.png")
+	var nrm: Texture2D = load("res://assets/sughayyir/hero_paper_normal.png")
 	for mi in [face_mesh, lids_mesh, paper_mesh, skel.get_node_or_null("Limbs")]:
 		if mi == null: continue
+		mi.layers = 1 << 19        # the contact-shadow decal skips the hero itself
 		for s in mi.mesh.get_surface_count():
-			var m0 = mi.get_active_material(s)
-			if m0 is StandardMaterial3D:
-				var m: StandardMaterial3D = m0.duplicate()
-				m.rim_enabled = true; m.rim = 0.35; m.rim_tint = 0.6
-				mi.set_surface_override_material(s, m); _mats.append(m)
+			var src = mi.mesh.surface_get_material(s)
+			var nm: String = src.resource_name if src else ""
+			var sm := ShaderMaterial.new()
+			if nm == "hero_paper":
+				sm.shader = load("res://src/hero/hero_paper.gdshader")
+				sm.set_shader_parameter("tile", tile); sm.set_shader_parameter("decal", dec); sm.set_shader_parameter("nmap", nrm)
+				sm.set_shader_parameter("use_vcol", mi != lids_mesh)
+			elif nm == "hero_limb":
+				sm.shader = load("res://src/hero/hero_limb.gdshader")
+			else:
+				sm.shader = load("res://src/hero/hero_vcol.gdshader")
+				sm.set_shader_parameter("rough", 0.28 if nm == "hero_button" else 0.9)
+			mi.set_surface_override_material(s, sm); _mats.append(sm)
 	# contact shadow that lands on whatever is below (quilt, floor, books…)
 	shadow = Decal.new(); shadow.size = Vector3(0.9, 3.0, 0.9); shadow.position.y = 0.2
 	shadow.texture_albedo = _radial_tex(); shadow.modulate = Color(0.08, 0.04, 0.1, 0.75)
 	shadow.albedo_mix = 1.0; shadow.upper_fade = 0.05; shadow.lower_fade = 0.6
-	shadow.cull_mask = ~(1 << 19)
+	shadow.cull_mask = 0xFFFFF & ~(1 << 19)
 	add_child(shadow)
 	_load_sockets()
 
@@ -649,8 +661,12 @@ func _process(dt: float) -> void:
 		tgt = Vector3(1.0 - st * 0.5, 1.0 + st, 1.0 - st * 0.5)
 	if mode == "ball": tgt = Vector3(0.55, 0.5, 0.55)
 	if mode == "flat": tgt = Vector3(1.4, 0.15, 1.4)
-	var acc := (tgt - _squash) * 200.0 - _squash_v * 13.0
-	_squash_v += acc * dt; _squash += _squash_v * dt
+	# fixed sub-steps: a stiff spring integrated with a big dt (slow phones) explodes
+	var n_sub := ceili(dt / (1.0 / 120.0))
+	var h := dt / n_sub
+	for _i in n_sub:
+		var acc := (tgt - _squash) * 200.0 - _squash_v * 13.0
+		_squash_v += acc * h; _squash += _squash_v * h
 	_squash = _squash.clamp(Vector3.ONE * 0.1, Vector3.ONE * 1.6)
 	# orientation: model +Z looks along `face`
 	var look := Vector3(face.x, 0, face.z)
@@ -664,9 +680,11 @@ func _process(dt: float) -> void:
 	else: vis.position.y = 0.0
 	# hurt flash + blink while invulnerable
 	_hurt_t = maxf(0.0, _hurt_t - dt * 3.0)
+	var low := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0) if hp_q <= 4 else 0.0
 	for m in _mats:
-		m.emission_enabled = _hurt_t > 0.0
-		if _hurt_t > 0.0: m.emission = Color(1, 1, 1); m.emission_energy_multiplier = _hurt_t * 1.5
+		m.set_shader_parameter("hurt", _hurt_t)
+		m.set_shader_parameter("low_pulse", low)
+		m.set_shader_parameter("tear", clampf((hearts * 4 - hp_q) / 4.0, 0.0, 3.0))
 	vis.visible = invuln <= 0.0 or mode == "locked" or fmod(invuln, 0.16) > 0.05
 	_update_face(dt)
 	shadow.visible = mode != "locked"
@@ -676,7 +694,9 @@ func _jiggle(dt: float, spd: float) -> void:
 		if not _bones.has(n): continue
 		var s: Array = _jig.get(n, [0.0, 0.0])
 		var drive := (velocity.y * 0.02 + spd * 0.01) * (1.0 if n.ends_with("1") else 1.4)
-		s[1] += (-s[0] * 160.0 - s[1] * 9.0) * dt + drive * dt * 30.0 * sin(_walk_ph * 2.0 + n.length())
-		s[0] = clampf(s[0] + s[1] * dt, -0.5, 0.5)
+		var n_sub := ceili(dt / (1.0 / 120.0)); var h := dt / n_sub
+		for _i in n_sub:
+			s[1] += (-s[0] * 160.0 - s[1] * 9.0) * h + drive * h * 30.0 * sin(_walk_ph * 2.0 + n.length())
+			s[0] = clampf(s[0] + s[1] * h, -0.5, 0.5)
 		_jig[n] = s
 		_pose(n, Vector3.RIGHT, s[0])

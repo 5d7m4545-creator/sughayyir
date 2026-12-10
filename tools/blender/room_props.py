@@ -164,23 +164,40 @@ for sy in ITEMS["bookshelf"]["shelves_y"]:
         if R.random() < 0.08: x += 2.0
 finish("room_bookshelf", p, ITEMS["bookshelf"])
 
-# ═══════════════════════ trash bag (the hero's home; a knotted plastic bag full of crumpled ideas) ═══════════════════════
+# ═══════════════════════ trash bag (the hero's home): an open, slumped plastic bag full of crumpled ideas ═══════════════════════
+# Open at the top with a rolled, floppy rim so the hero can climb out over it (addendum 1 ١.٦ ج); the inside is a real
+# space (the intro happens in there), so the film is a single surface that Godot draws double-sided.
 TW, TH, TD = item_size("trash_bag")
 bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1.0)
+cut = [v for v in bm.verts if (v.co.z + 1) / 2 > 0.9]
+bmesh.ops.delete(bm, geom=cut, context='VERTS')
+RIM_H = TH - 0.9
 for v in bm.verts:
     x, y, z = v.co
-    zz = (z + 1) / 2                                # 0 bottom .. 1 top
-    w = 0.95 * (1.0 - 0.55 * max(0.0, zz - 0.7) / 0.3)   # neck narrows to the knot
-    n = noise.noise(Vector((x * 2.2, y * 2.2, z * 2.2))) * 0.10 + noise.noise(Vector((x * 6, y * 6, z * 6 + 3))) * 0.035
-    fold = 0.05 * math.sin(math.atan2(y, x) * 9 + z * 3)
+    zz = (z + 1) / 2 / 0.9                          # 0 bottom .. 1 rim
+    a = math.atan2(y, x)
+    w = 0.96 * (1.0 - 0.12 * max(0.0, zz - 0.75) / 0.25)
+    n = noise.noise(Vector((x * 2.2, y * 2.2, z * 2.2))) * 0.08 + noise.noise(Vector((x * 6, y * 6, z * 6 + 3))) * 0.03
+    fold = 0.05 * math.sin(a * 9 + z * 3)
     k = w * (1 + n + fold)
-    v.co = Vector((x * k * TW / 2 * 0.98, y * k * TD / 2 * 0.98, (zz * (TH - 2.4)) * (1 + 0.02 * n)))
-    if zz < 0.08: v.co.z = max(v.co.z, 0.0) * 0.4      # sits flat on the floor
+    h = zz * RIM_H * (1 + 0.03 * n)
+    if zz > 0.85: h -= 1.2 * (0.5 + 0.5 * math.sin(a * 3 + 1.0)) * (zz - 0.85) / 0.15   # floppy, uneven rim
+    v.co = Vector((x * k * TW / 2 * 0.95, y * k * TD / 2 * 0.95, h))
+    if zz < 0.06: v.co.z = max(v.co.z, 0.0) * 0.4
 ob = obj_from_bm("bag", bm, M("#2F3E52", 0.32), sharp_angle=60)
 p = [ob]
-p.append(lathe("knot", [(0.0, TH - 2.6), (0.9, TH - 2.5), (1.2, TH - 1.9), (0.7, TH - 1.4), (0.0, TH - 1.3)], M("#2F3E52", 0.32), segs=14))
-for a in (0.6, 2.4):  # the tie ears
-    p.append(rbox("ear", (0.5, 1.6, 2.4), (math.cos(a) * 0.9, math.sin(a) * 0.9, TH - 1.75), M("#2F3E52", 0.32), r=0.24, rot=(0.5, 0.3 * a, a)))
+rim = []
+for i in range(41):
+    a = i / 40 * 2 * math.pi
+    r = 0.96 * 0.88 * (1 + 0.05 * math.sin(a * 9))
+    h = RIM_H - 1.2 * (0.5 + 0.5 * math.sin(a * 3 + 1.0)) + 0.1
+    rim.append(Vector((math.cos(a) * r * TW / 2 * 0.95, math.sin(a) * r * TD / 2 * 0.95, h)))
+p.append(pipe("rim", rim, 0.22, M("#2F3E52", 0.32), closed=True))
+for k_, (x, z, rr) in enumerate([(-1.2, -0.8, 1.2), (1.4, 0.6, 1.0), (0.2, 1.5, 0.9), (-0.3, -1.9, 0.8)]):   # ideas peeking out at the top
+    bmp = bmesh.new(); bmesh.ops.create_icosphere(bmp, subdivisions=2, radius=rr)
+    for v in bmp.verts: v.co *= 1 + 0.25 * noise.noise(v.co * 1.7 + Vector((k_, 0, 0)))
+    pb = obj_from_bm("idea", bmp, M("#EDE8DC", 0.85), smooth=False); pb.location = (x, -z, RIM_H - 2.2 + rr * 0.4)
+    p.append(pb)
 finish("room_trash_bag", p, ITEMS["trash_bag"])
 
 # ═══════════════════════ sink cabinet (east wall, faces west) ═══════════════════════

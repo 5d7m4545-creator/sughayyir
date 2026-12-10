@@ -1,5 +1,5 @@
 {
- "_doc": "Majid's room (addendum 1 (ب)). Units: 1 = 4 cm = Sughayyir's height. x 0 (west) -> 100 (east), z 0 (north) -> 125 (south), y up, floor y=0, ceiling y=70. Every item is an axis-aligned box [min, max] that its model fills exactly; 'mount' says what holds it up (floor / wall_N / wall_E / wall_S / wall_W / ceiling / desk). tests/test_room.gd checks: nothing floats, nothing overlaps (except 'on' pairs).",
+ "_doc": "Majid's room (addendum 1 (ب)). Units: 1 = 4 cm = Sughayyir's height. x 0 (west) -> 100 (east), z 0 (north) -> 125 (south), y up, floor y=0, ceiling y=70. Every item is an axis-aligned box [min, max] that its model fills exactly; 'mount' says what holds it up (floor / wall_N / wall_E / wall_S / wall_W / ceiling / desk / desk_runner). tests/test_room.gd checks: nothing floats, nothing overlaps (except 'on' pairs; 'tucked' pairs: the first item's seat_y is below the second's bottom and its backrest is behind the second's max z).",
  "room": {
   "min": [
    0,
@@ -74,9 +74,9 @@
     17.9,
     25
    ],
-   "mount": "desk",
+   "mount": "desk_runner",
    "model": "room_desk_drawer",
-   "note": "top drawer pulled out to z 25"
+   "note": "top drawer pulled out to z 25; it hangs on runners under the desk top (its back half is still inside the desk)"
   },
   "chair": {
    "min": [
@@ -225,5 +225,11 @@
   "color": "#2E7F86",
   "stars": "#F6C945",
   "floor": "wood"
- }
+ },
+ "tucked": [
+  [
+   "chair",
+   "desk_drawer"
+  ]
+ ]
 }

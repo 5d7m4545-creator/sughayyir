@@ -66,13 +66,13 @@
    9
   ],
   "model_size": [
-   8.967,
-   14.581,
-   8.867
+   8.714,
+   14.419,
+   8.618
   ],
   "inside_box": true,
   "touches_bottom": true,
-  "tris": 2300
+  "tris": 2620
  },
  "room_sink_cabinet": {
   "layout_size": [
@@ -182,13 +182,13 @@
  "room_rug_sadu": {
   "layout_size": [
    38,
-   0.3,
+   0.5,
    44
   ],
   "model_size": [
-   38.002,
-   0.463,
-   44.002
+   38.004,
+   0.763,
+   44.003
   ],
   "inside_box": false,
   "touches_bottom": true,

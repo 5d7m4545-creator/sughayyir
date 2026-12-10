@@ -7,6 +7,7 @@ var target: Node3D
 var yaw := 0.0
 var pitch := -0.35
 var dist := 5.0
+var base_dist := 4.2      # paper hero sets this lower so he fills ~1/6 of the screen
 var cam: Camera3D
 var _len := 5.0
 var _focus := Vector3.ZERO
@@ -71,7 +72,7 @@ func _process(dt: float) -> void:
 	if _manual_t < 0.0 and hv.length() > 2.5 and cine == "":
 		var want := atan2(-hv.x, -hv.z)
 		yaw = lerp_angle(yaw, want, (1.0 - exp(-0.6 * dt)))
-	dist = lerp(dist, 4.2 + s * 1.6, 1.0 - exp(-3.0 * dt))
+	dist = lerp(dist, base_dist + s * 1.6, 1.0 - exp(-3.0 * dt))
 	_blend = move_toward(_blend, 1.0 if cine != "" else 0.0, dt * 1.4)
 	_place(dt)
 	var f := -global_transform.basis.z

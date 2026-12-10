@@ -47,7 +47,7 @@ func show_title() -> void:
 	name_l.anchor_top = 0.04; name_l.anchor_bottom = 0.42; name_l.offset_left = 0; name_l.offset_right = 0
 	name_l.offset_top = 0; name_l.offset_bottom = 0
 	name_l.add_theme_constant_override("outline_size", 26)
-	var tag := _lbl(panel, "سلايم صغير… في غرفة كبيرة", 30)
+	var tag := _lbl(panel, "ورقة صغيرة… في غرفة كبيرة", 30)
 	tag.anchor_left = 0.06; tag.anchor_right = 0.46; tag.anchor_top = 0.42; tag.anchor_bottom = 0.5
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 16)
 	v.anchor_left = 0.08; v.anchor_right = 0.44; v.anchor_top = 0.52; v.anchor_bottom = 0.95

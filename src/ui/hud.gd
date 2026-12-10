@@ -18,6 +18,9 @@ var card: Label
 var card_sub: Label
 var fade_rect: ColorRect
 var touch: TouchPad
+var hearts: HeartsBar
+var size_box: Control
+var eye_rect: ColorRect
 var _toast_t := 0.0
 var _sub_t := 0.0
 var _card_t := 0.0
@@ -33,7 +36,10 @@ func _ready() -> void:
 	# size meter (top right, RTL)
 	var box := PanelContainer.new(); box.position = Vector2(-330, 18); box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	box.offset_left = -340; box.offset_right = -20; box.offset_top = 16; box.offset_bottom = 84
-	root.add_child(box)
+	root.add_child(box); size_box = box; box.visible = false
+	hearts = HeartsBar.new(); hearts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hearts.offset_left = -360; hearts.offset_right = -24; hearts.offset_top = 16; hearts.offset_bottom = 70
+	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(hearts); hearts.set_value(12, 12)
 	var hb := HBoxContainer.new(); hb.layout_direction = Control.LAYOUT_DIRECTION_RTL; box.add_child(hb)
 	size_lbl = _label("حجم", 22); hb.add_child(size_lbl)
 	size_bar = ProgressBar.new(); size_bar.min_value = 0.4; size_bar.max_value = 1.6; size_bar.show_percentage = false
@@ -66,6 +72,10 @@ func _ready() -> void:
 	sub_lbl.offset_left = 330; sub_lbl.offset_right = -400; sub_lbl.offset_top = -34; sub_lbl.offset_bottom = 34
 	toast_lbl.offset_left = 330; toast_lbl.offset_right = -330
 	card = _center_label(64, 0.36); card_sub = _center_label(30, 0.47)
+	# first-person eyes opening in the intro (one button-eye, then the other)
+	eye_rect = ColorRect.new(); eye_rect.set_anchors_preset(Control.PRESET_FULL_RECT); eye_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var em := ShaderMaterial.new(); em.shader = load("res://src/ui/eyes.gdshader"); eye_rect.material = em; eye_rect.visible = false
+	add_child(eye_rect)
 	fade_rect = ColorRect.new(); fade_rect.color = Color(0, 0, 0, 0); fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade_rect)
 
@@ -122,3 +132,20 @@ func _process(dt: float) -> void:
 		set(key, v)
 		l.modulate.a = clamp(v * 3.0, 0.0, 1.0)
 	card_sub.modulate.a = card.modulate.a
+
+func set_hearts(q: int, max_q: int) -> void:
+	hearts.set_value(q, max_q)
+
+## 1 = the red button eye opens (half the picture), 2 = the teal one too (wobble, then steady), 0 = done
+func eye_open(stage: int) -> void:
+	var m: ShaderMaterial = eye_rect.material
+	eye_rect.visible = stage > 0
+	fade_rect.color.a = 0.0
+	var tw := create_tween()
+	if stage == 1:
+		m.set_shader_parameter("left", 0.0); m.set_shader_parameter("right", 0.0); m.set_shader_parameter("wobble", 0.0)
+		tw.tween_method(func(v): m.set_shader_parameter("left", v), 0.0, 1.0, 0.8)
+	elif stage == 2:
+		tw.tween_method(func(v): m.set_shader_parameter("right", v), 0.0, 1.0, 0.6)
+		tw.tween_method(func(v): m.set_shader_parameter("wobble", v), 1.0, 0.0, 1.6)
+		tw.tween_callback(func(): eye_rect.visible = false)

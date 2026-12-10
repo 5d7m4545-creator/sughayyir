@@ -1,0 +1,182 @@
+{
+ "npc_abu_hibr": {
+  "size_xyz_game": [
+   0.56,
+   3.8,
+   0.757
+  ],
+  "min_y": 0.0,
+  "tris": 1598
+ },
+ "npc_asira": {
+  "size_xyz_game": [
+   2.288,
+   3.92,
+   1.196
+  ],
+  "min_y": 0.0,
+  "tris": 1824
+ },
+ "npc_crane": {
+  "size_xyz_game": [
+   4.646,
+   2.08,
+   3.552
+  ],
+  "min_y": 0.0,
+  "tris": 232
+ },
+ "paper_ball_0": {
+  "size_xyz_game": [
+   2.107,
+   2.238,
+   2.338
+  ],
+  "min_y": 0.0,
+  "tris": 320
+ },
+ "paper_ball_1": {
+  "size_xyz_game": [
+   1.442,
+   1.591,
+   1.529
+  ],
+  "min_y": 0.0,
+  "tris": 320
+ },
+ "paper_ball_2": {
+  "size_xyz_game": [
+   2.778,
+   2.682,
+   2.739
+  ],
+  "min_y": 0.0,
+  "tris": 320
+ },
+ "ub_sock_red": {
+  "size_xyz_game": [
+   5.48,
+   0.929,
+   3.51
+  ],
+  "min_y": 0.0,
+  "tris": 1420
+ },
+ "ub_sock_blue": {
+  "size_xyz_game": [
+   5.48,
+   0.929,
+   3.51
+  ],
+  "min_y": 0.0,
+  "tris": 1420
+ },
+ "ub_tennis_ball": {
+  "size_xyz_game": [
+   1.824,
+   1.7,
+   1.82
+  ],
+  "min_y": 0.0,
+  "tris": 2760
+ },
+ "ub_shoebox": {
+  "size_xyz_game": [
+   8.395,
+   3.633,
+   5.517
+  ],
+  "min_y": 0.0,
+  "tris": 648
+ },
+ "ub_toy_box": {
+  "size_xyz_game": [
+   10.2,
+   6.433,
+   6.547
+  ],
+  "min_y": 0.0,
+  "tris": 1044
+ },
+ "ub_book": {
+  "size_xyz_game": [
+   5.749,
+   1.611,
+   4.4
+  ],
+  "min_y": 0.0,
+  "tris": 648
+ },
+ "ub_dust_bunny_0": {
+  "size_xyz_game": [
+   2.567,
+   1.896,
+   2.631
+  ],
+  "min_y": 0.0,
+  "tris": 1416
+ },
+ "ub_dust_bunny_1": {
+  "size_xyz_game": [
+   2.651,
+   1.863,
+   2.773
+  ],
+  "min_y": 0.0,
+  "tris": 1416
+ },
+ "ub_toy_car": {
+  "size_xyz_game": [
+   2.42,
+   1.5,
+   1.5
+  ],
+  "min_y": 0.0,
+  "tris": 896
+ },
+ "pickup_sticky_note": {
+  "size_xyz_game": [
+   1.903,
+   0.355,
+   1.909
+  ],
+  "min_y": 0.0,
+  "tris": 520
+ },
+ "pickup_tape": {
+  "size_xyz_game": [
+   1.24,
+   0.05,
+   0.5
+  ],
+  "min_y": 0.0,
+  "tris": 88
+ },
+ "pickup_button_1": {
+  "size_xyz_game": [
+   0.367,
+   0.047,
+   0.367
+  ],
+  "min_y": 0.0,
+  "tris": 352
+ },
+ "pickup_button_5": {
+  "size_xyz_game": [
+   0.571,
+   0.073,
+   0.571
+  ],
+  "min_y": 0.0,
+  "tris": 352
+ },
+ "pickup_button_25": {
+  "size_xyz_game": [
+   0.775,
+   0.099,
+   0.775
+  ],
+  "min_y": 0.0,
+  "tris": 352
+ }
+}

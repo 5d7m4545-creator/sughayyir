@@ -2,12 +2,12 @@ extends Node
 ## Entry point: title screen over the live room, menus, pause, and handing control to the chapter.
 ## Command-line test hooks (used by tools/shots.gd and CI): --shot=<name> --at=<checkpoint>
 
-var world: Chapter1
+var world: Hub
 var menus: Menus
 var _paused := false
 
 func _ready() -> void:
-	world = Chapter1.new(); add_child(world)
+	world = Hub.new(); add_child(world)
 	world.paused.connect(_pause)
 	menus = Menus.new(); add_child(menus)
 	menus.start_new.connect(_start_new)
@@ -52,7 +52,7 @@ func _resume() -> void:
 func _to_title() -> void:
 	_resume()
 	world.queue_free()
-	world = Chapter1.new(); add_child(world)
+	world = Hub.new(); add_child(world)
 	world.paused.connect(_pause)
 	await get_tree().process_frame
 	world.setup_title()

@@ -16,7 +16,11 @@ var settings := {
 	"layout": {},           # touch-button positions edited in Settings (id -> [x, y] in screen fractions)
 }
 ## Progress: chapters_done counts finished chapters; current = the paper that is open (-1 = none).
-var data := {"chapters_done": 0, "current": -1, "checkpoint": "", "secrets": [], "size": 1.0, "intro_seen": false}
+var data := fresh_data()
+
+static func fresh_data() -> Dictionary:
+	return {"chapters_done": 0, "current": -1, "checkpoint": "", "secrets": [], "size": 1.0, "intro_seen": false,
+		"seen": [], "gear": {}, "buttons": 0, "hearts": 3}
 
 var _sfx_cache := {}
 var _players: Array[AudioStreamPlayer] = []
@@ -84,7 +88,7 @@ func checkpoint(id: String, slime_size: float) -> void:
 	save_game()
 
 func wipe_progress() -> void:
-	data = {"chapters_done": 0, "current": -1, "checkpoint": "", "secrets": [], "size": 1.0, "intro_seen": false}
+	data = fresh_data()
 	save_game()
 
 ## Papers: only one can be open at a time, and only the next unfinished one.
@@ -178,6 +182,7 @@ const SFX := {
 	"slam": ["noise", 120.0, 40.0, 0.6, 0.7, 1.0], "inhale": ["noise", 200.0, 900.0, 1.2, 0.35, 1.0],
 	"warn": ["square", 520.0, 520.0, 0.12, 0.25, 0.0], "win": ["tri", 523.0, 1046.0, 0.7, 0.4, 0.0],
 	"rumble": ["noise", 60.0, 40.0, 1.4, 0.6, 1.0], "paper": ["noise", 2000.0, 800.0, 0.5, 0.3, 1.0],
+	"blip": ["square", 440.0, 520.0, 0.05, 0.18, 0.0],
 	"switch": ["square", 300.0, 600.0, 0.08, 0.3, 0.0], "rail": ["noise", 1500.0, 1500.0, 0.3, 0.12, 1.0],
 }
 
