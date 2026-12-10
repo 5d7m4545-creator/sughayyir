@@ -78,7 +78,7 @@ func _ready() -> void:
 	boss_box.add_child(boss_bar)
 	# texts
 	# texts stay in bands at the top/bottom edges so they never cover the play area (CLAUDE.md)
-	toast_lbl = _center_label(28, 0.2); sub_lbl = _center_label(24, 0.94); hint_lbl = _center_label(21, 0.075)
+	toast_lbl = _center_label(28, 0.2); sub_lbl = _center_label(23, 0.915); hint_lbl = _center_label(21, 0.075)
 	hint_lbl.add_theme_color_override("font_color", Color("ffe08a"))
 	hint_lbl.offset_left = 380; hint_lbl.offset_right = -380; hint_lbl.offset_top = -30; hint_lbl.offset_bottom = 30
 	sub_lbl.offset_left = 330; sub_lbl.offset_right = -400; sub_lbl.offset_top = -34; sub_lbl.offset_bottom = 34
@@ -134,6 +134,8 @@ func boss(show: bool, name := "", frac := 1.0) -> void:
 	boss_box.visible = show
 	var hy := 0.185 if show else 0.075   # keep the hint clear of the boss name/bar
 	hint_lbl.anchor_top = hy; hint_lbl.anchor_bottom = hy
+	var ty := 0.26 if show else 0.2      # and the toast clear of the hint
+	toast_lbl.anchor_top = ty; toast_lbl.anchor_bottom = ty
 	if name != "": boss_name.text = name
 	boss_bar.value = frac * 100.0
 

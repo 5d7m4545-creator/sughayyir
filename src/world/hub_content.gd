@@ -79,7 +79,8 @@ func _talk_to(id: String, key: String) -> void:
 # ───────────────────────── pickups ─────────────────────────
 func _pickup(p: Dictionary) -> void:
 	var uid: String = p.get("id", "%s@%s" % [p.model, p.pos])
-	if uid in Game.data.get("picked", []): return
+	var temp := uid == ""
+	if not temp and uid in Game.data.get("picked", []): return
 	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = Build.L_PLAYER
 	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 0.7; cs.shape = sh; a.add_child(cs)
 	a.position = RoomWorld.v3(p.pos); add_child(a)
@@ -88,9 +89,36 @@ func _pickup(p: Dictionary) -> void:
 	if String(p.model).begins_with("pickup_button"): vis.rotation.x = PI / 2; vis.position.y = 0.45; vis.scale = Vector3.ONE * 1.6
 	else: vis.position.y = 0.15
 	a.add_child(vis); room._rim(vis)
-	a.set_meta("vis", vis); a.set_meta("uid", uid); a.set_meta("model", p.model)
+	a.set_meta("vis", vis); a.set_meta("uid", uid); a.set_meta("model", p.model); a.set_meta("temp", temp)
 	a.body_entered.connect(func(b): if b is Player: _take(a, b))
 	pickups.append(a)
+
+## a pickup that appears during play (a beaten mite's lost button); id "" = not remembered in the save
+func spawn_pickup(model: String, pos: Vector3, id := "") -> void:
+	_pickup({"id": id, "model": model, "pos": [pos.x, pos.y, pos.z]})
+
+## «غبّور» (the reconciled Dust Lord) lives by the bag and hands you the lost buttons he found each time you come back
+const GHUBBOUR_POS := Vector3(92.0, 0.0, 21.5)
+var _ghub_ready := true
+
+func add_ghubbour() -> void:
+	if npcs.has("ghubbour"): return
+	var n := _model("npc_ghubbour", GHUBBOUR_POS, 180.0)
+	n.set_meta("base_y", 0.0); n.set_meta("yaw0", n.rotation.y); n.set_meta("home", n.position)
+	npcs["ghubbour"] = n
+	var a := Area3D.new(); a.collision_layer = 0; a.collision_mask = Build.L_PLAYER
+	var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 2.2; cs.shape = sh; a.add_child(cs)
+	a.position = GHUBBOUR_POS + Vector3.UP; add_child(a)
+	a.body_entered.connect(func(b):
+		if not (b is Player): return
+		Game.sfx("blip", 1.7)
+		if _ghub_ready:
+			_ghub_ready = false
+			get_tree().call_group("dialogue", "play", "hub_ghubbour")
+			Game.data["buttons"] = int(Game.data.get("buttons", 0)) + 3; Game.save_game()
+			buttons_changed.emit(Game.data.buttons); Game.sfx("pickup", 1.3)
+		else:
+			get_tree().call_group("dialogue", "play", "hub_ghubbour_empty"))
 
 func _take(a: Area3D, who: Player) -> void:
 	if a.get_meta("taken", false): return
@@ -102,7 +130,8 @@ func _take(a: Area3D, who: Player) -> void:
 		buttons_changed.emit(Game.data.buttons)
 	elif model == "pickup_tape":
 		who.heal_quarters(2); Game.sfx("pickup", 0.8)
-	var picked: Array = Game.data.get("picked", []); picked.append(a.get_meta("uid")); Game.data["picked"] = picked
+	if not a.get_meta("temp", false):
+		var picked: Array = Game.data.get("picked", []); picked.append(a.get_meta("uid")); Game.data["picked"] = picked
 	Game.save_game()
 	var vis: Node3D = a.get_meta("vis")
 	var tw := create_tween(); tw.tween_property(vis, "position:y", vis.position.y + 1.2, 0.25)
@@ -145,6 +174,8 @@ func _process(dt: float) -> void:
 				n.position.y = by + absf(sin(_t * 3.0)) * 0.15
 			"crane":       # calm breathing
 				n.scale = Vector3(1, 1.0 + 0.02 * sin(_t * 1.1), 1)
+			"ghubbour":    # little bunny hops
+				n.position.y = by + absf(sin(_t * 4.0)) * 0.25
 		# turn toward the hero when he is close
 		var to := pp - n.position; to.y = 0
 		if to.length() < 9.0 and to.length() > 0.5:
@@ -152,3 +183,6 @@ func _process(dt: float) -> void:
 			n.rotation.y = lerp_angle(n.rotation.y, want, 1.0 - exp(-3.0 * dt))
 		else:
 			n.rotation.y = lerp_angle(n.rotation.y, n.get_meta("yaw0"), 1.0 - exp(-1.5 * dt))
+	# a trip under the bed refills Ghubbour's pocket
+	if not _ghub_ready and _player and _player.global_position.x < 28.0 and _player.global_position.z < 52.0:
+		_ghub_ready = true

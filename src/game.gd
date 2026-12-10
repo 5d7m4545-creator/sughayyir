@@ -74,13 +74,19 @@ func load_game() -> void:
 		for k in parsed.data:
 			if data.has(k): data[k] = parsed.data[k]
 
+## atomic: write a temp file, then rename it over the save, so a kill mid-write never leaves a broken save
 func save_game() -> bool:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_warning("could not write save: %s" % FileAccess.get_open_error())
 		return false
 	f.store_string(JSON.stringify({"settings": settings, "data": data}))
-	return true
+	f.close()
+	var err := DirAccess.rename_absolute(tmp, SAVE_PATH)
+	if err != OK:   # some platforms refuse to rename over an existing file
+		DirAccess.remove_absolute(SAVE_PATH); err = DirAccess.rename_absolute(tmp, SAVE_PATH)
+	return err == OK
 
 func checkpoint(id: String, slime_size: float) -> void:
 	data.checkpoint = id

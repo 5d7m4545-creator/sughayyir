@@ -1,0 +1,22 @@
+{
+ "_doc": "Chapter 1 «تحت السرير» in the real space under the bed (addendum 2 م٢-٣ ١, addendum 1 م١-٤ ١). Room units. Bed posts at x 4.1/26.9, z 2.1/50.9; slats at y 9.3. North = arena (z 3..21); middle = mites, socks, car; south = toy box, shoebox with the book as a step and the pencil on top. light_pools: amber light leaking in at the east edge (phase 3).",
+ "props": [
+  {"model": "ub_sock_red", "pos": [23.5, 0, 30.5], "yaw": 35, "line": "ub_socks"},
+  {"model": "ub_sock_blue", "pos": [8.0, 0, 33.0], "yaw": -60, "line": "ub_socks"},
+  {"model": "ub_toy_car", "pos": [18.5, 0, 28.0], "yaw": 70, "line": "ub_car"},
+  {"model": "ub_tennis_ball", "pos": [16.0, 0, 48.0], "yaw": 0, "line": "ub_tennis"},
+  {"model": "ub_toy_box", "pos": [8.6, 0, 43.5], "yaw": 0, "line": "ub_toybox"},
+  {"model": "ub_shoebox", "pos": [21.5, 0, 42.6], "yaw": 0, "line": "ub_shoebox"},
+  {"model": "ub_book", "pos": [21.5, 0, 37.4], "yaw": 0, "line": "ub_book"},
+  {"model": "ub_dust_bunny_0", "pos": [25.0, 0, 24.5], "yaw": 0, "solid": false},
+  {"model": "ub_dust_bunny_1", "pos": [11.0, 0, 26.0], "yaw": 40, "solid": false},
+  {"model": "ub_dust_bunny_0", "pos": [6.0, 0, 20.0], "yaw": 80, "solid": false},
+  {"model": "ub_dust_bunny_1", "pos": [26.0, 0, 46.0], "yaw": 10, "solid": false}
+ ],
+ "mites": [[16.0, 0, 33.5], [11.5, 0, 30.0], [20.0, 0, 24.0]],
+ "pencil": [21.5, 3.7, 42.6],
+ "checkpoint": [24.5, 0, 33.0],
+ "arena": {"center": [15.0, 0, 12.5], "radius": 8.0, "trigger": [15.5, 1, 20.5], "trigger_r": 4.0},
+ "boss_start": [13.0, 0, 9.0],
+ "light_pools": [[23.5, 0, 8.0], [23.5, 0, 17.0], [14.0, 0, 21.5]]
+}

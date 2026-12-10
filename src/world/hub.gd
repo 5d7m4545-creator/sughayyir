@@ -10,6 +10,7 @@ const INSIDE_BAG := Vector3(92.5, 0.6, 8.5)
 
 var room: RoomWorld
 var content: HubContent
+var under_bed: UnderBed
 var player: PaperHero
 var rig: CamRig
 var hud: Hud
@@ -29,6 +30,7 @@ func _ready() -> void:
 	player = PaperHero.new(); player.shot_parent = self; add_child(player)
 	player.global_position = BAG_FRONT
 	content = HubContent.new(); add_child(content); content.setup(room, player)
+	under_bed = UnderBed.new(); add_child(under_bed); under_bed.setup(self)
 	player.hearts_changed.connect(hud.set_hearts)
 	content.buttons_changed.connect(hud.set_buttons); hud.set_buttons(int(Game.data.get("buttons", 0)))
 	player.died.connect(func(): hud.toast("انكرمشت! ترجع من آخر ورقة لاصقة"))

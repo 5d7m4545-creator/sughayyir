@@ -9,18 +9,19 @@ var _wander := Vector3.ZERO
 
 func build() -> void:
 	hp = 2; radius = 0.55; drops = 2; poof_col = Color("c9c2d6")
-	var fur := m(Color("9d97ad"), 1.0)
-	body = Build.sphere(vis, 0.55, Vector3(0, 0.55, 0), fur, Vector3(1, 0.85, 1))
-	for i in 9:  # fluffy tufts
-		var a := i * TAU / 9.0
-		Build.sphere(vis, 0.2, Vector3(cos(a) * 0.48, 0.6 + sin(i * 1.7) * 0.2, sin(a) * 0.48), fur)
-	eyes_mat = m(Color("ffe9a8"), 0.2, 0.6)
-	for s in [-1, 1]:
-		Build.sphere(vis, 0.13, Vector3(0.18 * s, 0.7, -0.45), eyes_mat, Vector3(1, 1.2, 0.6))
-		Build.sphere(vis, 0.06, Vector3(0.18 * s, 0.68, -0.52), m(Color("1a1020")), Vector3(1, 1.2, 0.6))
-	for i in 4:  # little legs
-		var x := -0.3 + (i % 2) * 0.6; var z := -0.2 + (i / 2) * 0.4
-		Build.cyl(vis, 0.05, 0.35, Vector3(x, 0.12, z), m(Color("4a4458")), Vector3(0.3 * sign(x), 0, 0), false, 5)
+	# project model (tools/blender/dust_batch.py); it faces +z, the enemy logic faces -z
+	var model: Node3D = (load("res://assets/sughayyir/enemy_dust_mite.glb") as PackedScene).instantiate()
+	model.rotation.y = PI; vis.add_child(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		for si in mi.mesh.get_surface_count():
+			var src = mi.get_active_material(si)
+			if not (src is StandardMaterial3D): continue
+			var d: StandardMaterial3D = src.duplicate(); d.rim_enabled = true; d.rim = 0.3; d.rim_tint = 0.5
+			if not String(mi.name).begins_with("Eyes"): d.albedo_color = d.albedo_color * Color(0.72, 0.68, 0.86)
+			if String(mi.name).begins_with("Eyes") and d.emission_enabled and d.albedo_color.r > 0.9:
+				eyes_mat = d    # the glowing yellow eye whites (telegraph colour changes)
+			mi.set_surface_override_material(si, d); _mats.append(d)
+	if eyes_mat == null: eyes_mat = m(Color("ffe9a8"), 0.2, 0.6)
 
 func think(dt: float, d: float) -> void:
 	match state:
@@ -41,11 +42,11 @@ func think(dt: float, d: float) -> void:
 			vis.position.x = sin(st * 60.0) * 0.03
 			if st > 0.7:
 				dir = player.global_position - global_position; dir.y = 0; dir = dir.normalized()
-				velocity = dir * 10.0 + Vector3.UP * 5.0
+				velocity = dir * 7.5 + Vector3.UP * 4.0
 				set_state("charge")
 		"charge":
 			vis.scale = Vector3(0.9, 1.15, 0.9)
-			velocity.x = dir.x * 10.0; velocity.z = dir.z * 10.0
+			velocity.x = dir.x * 7.5; velocity.z = dir.z * 7.5
 			if st > 0.15 and is_on_floor() or is_on_wall():
 				set_state("dizzy"); Game.sfx("land", 0.7)
 		"dizzy":
