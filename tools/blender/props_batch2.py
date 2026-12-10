@@ -101,12 +101,6 @@ finish("npc_abu_hibr", p, "أبو حبر")
 
 # ═══════════════════════ Asira: orange-juice box with a bendy straw ═══════════════════════
 BW, BH, BD = 1.6, 2.6, 1.0
-art = os.path.join(ASSETS, "npc_asira_print.png")
-im = Image.new("RGB", (256, 256), (255, 156, 32)); d = ImageDraw.Draw(im)
-d.rectangle([0, 0, 256, 40], fill=(255, 255, 255)); d.rectangle([0, 216, 256, 256], fill=(60, 170, 70))
-for i in range(3): d.ellipse([30 + i * 70, 150, 90 + i * 70, 210], fill=(255, 120, 0), outline=(200, 80, 0), width=4)
-d.ellipse([168, 48, 236, 116], fill=(90, 190, 80))
-im.save(art)
 p = [bx("box", (BW, BH, BD), (0, BH / 2, 0), M("#ff9424", 0.45), r=0.12)]
 p.append(bx("band", (BW + 0.02, 0.35, BD + 0.02), (0, BH - 0.45, 0), M("#ffffff", 0.5), r=0.05))
 p.append(bx("leaf_band", (BW + 0.02, 0.25, BD + 0.02), (0, 0.2, 0), M("#3caa46", 0.5), r=0.05))
