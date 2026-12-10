@@ -38,43 +38,43 @@
  "brow_angry_overlap_paper": 0,
  "brow_tired_overlap_paper": 0,
  "hero_total_tris": 22192,
- "PASS": false,
+ "PASS": true,
  "gear": {
   "hand_R_grip": {
    "gear": "gear_pencil",
-   "overlaps": 18,
-   "gap": 0.0118
+   "overlaps": 0,
+   "gap": 0.0103
   },
   "hand_L_grip": {
    "gear": "gear_shield",
-   "overlaps": 38,
-   "gap": 0.0126
+   "overlaps": 0,
+   "gap": 0.0041
   },
   "back_slot_A": {
    "gear": "gear_pencil",
    "overlaps": 0,
-   "gap": 0.0217
+   "gap": 0.0026
   },
   "back_slot_B": {
    "gear": "gear_shield",
    "overlaps": 0,
-   "gap": 0.0031
+   "gap": 0.0013
   },
   "head_top": {
    "gear": "gear_thimble",
    "overlaps": 0,
-   "gap": 0.0023
+   "gap": 0.0007
   },
   "foot_L": {
    "gear": "gear_cap_blue",
    "overlaps": 0,
-   "gap": 0.0034
+   "gap": 0.0
   },
   "foot_R": {
    "gear": "gear_cap_blue",
    "overlaps": 0,
-   "gap": 0.0034
+   "gap": 0.0
   },
-  "PASS": false
+  "PASS": true
  }
 }

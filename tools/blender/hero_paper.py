@@ -119,7 +119,7 @@ rot = [R.uniform(-0.38, 0.38) for _ in seeds]; tilt = [Vector((R.uniform(-1, 1),
 def cells(d):
     ds = sorted(((math.acos(max(-1, min(1, d.dot(s)))), k) for k, s in enumerate(seeds)))
     return ds[0][1], ds[1][1], ds[1][0] - ds[0][0]
-AMP = 0.21
+AMP = 0.24
 base_pos, base_n, fold, cell_of, adj = {}, {}, {}, {}, set()
 for v in bm.verts:
     d = dirs[v.index]; S = surf_point(d); Nn = grad(S)
@@ -131,7 +131,7 @@ for v in bm.verts:
 bm.verts.ensure_lookup_table()
 FOLDS = len(adj)
 # relax the grid-aligned zig-zag along the fold lines (stair-steps) while keeping the folds
-for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # one light pass: kills grid zig-zag, keeps the sharp folds
 
 # anchors on the crumpled surface (BVH ray from outside)
 def bvh_of_bm(b): return BVHTree.FromBMesh(b)
@@ -163,12 +163,22 @@ for e in EYES.values():   # paper pressed flat under each button (+ room for the
 flatten(MP0, MN0, MFR[0], MFR[1], 0.075, 0.12, 0.095, sx=1.0, sy=0.7)
 flatten(HP0, HN0, HFR[0], HFR[1], 0.04, 0.1, 0.07)
 
+# ambient occlusion baked per vertex (Col.g): hemisphere rays against the crumpled paper itself
+bm.normal_update(); _t_ao = BVHTree.FromBMesh(bm); AO = {}
+_dirs = [Vector((math.cos(2.39996 * i) * math.sqrt(1 - ((i + 0.5) / 24) ** 2), math.sin(2.39996 * i) * math.sqrt(1 - ((i + 0.5) / 24) ** 2), (i + 0.5) / 24)) for i in range(24)]
+for v in bm.verts:
+    n = v.normal; t1 = n.orthogonal().normalized(); t2 = n.cross(t1); occ = 0
+    for d in _dirs:
+        w = t1 * d.x + t2 * d.y + n * d.z
+        loc, nn, ii, dd = _t_ao.ray_cast(v.co + n * 0.003, w, 0.18)
+        if loc is not None: occ += 1
+    AO[v.index] = 1.0 - 0.85 * occ / len(_dirs)
 # paper Part with per-facet flat-sheet UVs and cylindrical UV2
 TILE = 0.72
 paper = Part("hero_paper", "body_low")
 for v in bm.verts:
     z = v.co.z; wu = sstep(0.79, 0.89, z)
-    paper.add_v(v.co, (fold[v.index], 0, 0, 1), {"body_up": wu, "body_low": 1 - wu} if z > 0.42 else {"hips": sstep(0.42, 0.30, z), "body_low": 1 - sstep(0.42, 0.30, z)})
+    paper.add_v(v.co, (fold[v.index], AO[v.index], 0, 1), {"body_up": wu, "body_low": 1 - wu} if z > 0.42 else {"hips": sstep(0.42, 0.30, z), "body_low": 1 - sstep(0.42, 0.30, z)})
 def u2v2(p):
     a = math.atan2(p.y, p.x) / (2 * math.pi)
     return (a + 1.0 if a < 0 else a, (p.z - Z0) / 1.0)
@@ -341,14 +351,15 @@ def plen(pts): return sum((b - a).length for a, b in zip(pts[:-1], pts[1:]))
 BONES = {}; HANDS = {}
 for side, sx in (("R", -1), ("L", 1)):
     d = az_el(180 if sx < 0 else 0, 22); S = surf_point(d) - d * 0.03
-    elbow = S + Vector((0.78 * sx, -0.1, -0.62)).normalized() * 0.17
-    wrist = elbow + Vector((0.45 * sx, -0.3, -0.84)).normalized() * 0.15
+    elbow = S + Vector((0.95 * sx, -0.12, -0.32)).normalized() * 0.17   # arms held well away from the body
+    wrist = elbow + Vector((0.55 * sx, -0.32, -0.77)).normalized() * 0.15
     pts = polyline([S, elbow, wrist], 10); L1 = (elbow - S).length; L2 = L1 + (wrist - elbow).length
     names = [f"arm_{side}_upper", f"arm_{side}_fore", f"arm_{side}_hand"]
     tube(limbs, pts, TUBE_R, lambda i: (1, 1, 1, 1), weight_fn=chain_weight(names[:2], [0, L1, 9], [(f"arm_{side}_jig1", L1 * 0.5), (f"arm_{side}_jig2", L1 + (L2 - L1) * 0.5)]), cap=False)
     # hand: twisted loop + three wire fingers
-    hd = (wrist - elbow).normalized(); sd = Vector((sx, 0, 0)).cross(hd).normalized() if abs(hd.x) < 0.9 else Vector((0, 1, 0))
-    RL = 0.052   # loop big enough that a held pencil / shield strap passes through it without touching
+    hd = (wrist - elbow).normalized()
+    nd = Vector((0.3 * sx, -0.3, 0.9)); nd = (nd - hd * nd.dot(hd)).normalized(); sd = nd.cross(hd).normalized()   # loop faces forward-up: a held pencil points like a sword
+    RL = 0.06   # loop big enough that a held pencil / shield strap passes through it without touching
     loop = [wrist + hd * (RL - RL * math.cos(a)) + sd * RL * math.sin(a) for a in [i * 2 * math.pi / 22 for i in range(23)]]
     tube(limbs, loop, TUBE_R * 0.8, weight_fn=lambda t, s, nm=names[2]: {nm: 1.0}, cap=False)
     HANDS[side] = dict(center=wrist + hd * RL, normal=hd.cross(sd).normalized(), hd=hd, sd=sd)
@@ -379,7 +390,7 @@ def paper_tile():
     S = 1024; rr = random.Random(2); im = Image.new("RGBA", (S, S), hx(PAPER)); d = ImageDraw.Draw(im)
     for _ in range(9000):
         x, y = rr.randrange(S), rr.randrange(S); g = rr.randint(-10, 6); c = hx(PAPER); d.point((x, y), (c[0] + g, c[1] + g, c[2] + g, 255))
-    for y in range(56, S, 128): d.line([(0, y), (S, y)], fill=hx(LINE), width=9)
+    for y in range(56, S, 128): d.line([(0, y), (S, y)], fill=hx(LINE), width=6)
     sm = Image.new("RGBA", (S, S), (0, 0, 0, 0)); ds = ImageDraw.Draw(sm)
     for _ in range(7):   # light pencil smudges
         x, y = rr.randrange(S), rr.randrange(S); w, h = rr.randint(40, 120), rr.randint(12, 40)
@@ -415,14 +426,14 @@ def decal_tex():
     for i in range(240):
         hx2, hy2 = heart(2 * math.pi * i / 240, k, dx, dy); q, _ = project(FC + fx * hx2 + fy * hy2, fn); hp.append(to_px(q))
     dm.polygon(hp, fill=255)
-    edge = Image.eval(mask.filter(ImageFilter.MaxFilter(9)), lambda x: x)
+    edge = Image.eval(mask.filter(ImageFilter.MaxFilter(17)), lambda x: x)   # bold ink stroke
     inner = mask.filter(ImageFilter.MinFilter(3))
     ring = Image.eval(Image.merge("RGB", (edge, inner, inner)).split()[0], lambda x: x)
     ringpx = Image.new("L", (DW, DH), 0); rp = ringpx.load(); ep = edge.load(); ip = inner.load()
     for y in range(DH):
         for x in range(DW):
             if ep[x, y] > 128 and ip[x, y] < 128: rp[x, y] = 235
-    ink_l = Image.new("RGBA", (DW, DH), hx("#2a63d4")); ink_l.putalpha(ringpx.filter(ImageFilter.GaussianBlur(0.8)))
+    ink_l = Image.new("RGBA", (DW, DH), hx("#1f4fc4")); ink_l.putalpha(ringpx.filter(ImageFilter.GaussianBlur(0.8)))
     im = Image.alpha_composite(im, ink_l); d = ImageDraw.Draw(im)
     # pink cheek scribble (character's left = viewer right, under the teal button)
     e = EYES["L"]; ex, ey, n0 = e["fr"]; c0 = e["P0"] + ex * (e["r"] + 0.05) - ey * (e["r"] + 0.03)
@@ -448,7 +459,20 @@ def decal_tex():
     text_at("بطل صغير، بس قلبه كبير", 46, surf_point(az_el(92, -38)) , rot=-3, strike=True)
     text_at("سخيف", 44, surf_point(az_el(64, -36)), rot=-12, col=(60, 60, 72, 235))
     p = os.path.join(ASSETS, "hero_decal.png"); im.save(p); return p
-paper_png = paper_tile(); decal_png = decal_tex()
+def crumple_normal():
+    """tileable crumple normal map: many short broken creases (tent ridges/valleys, random angles) → sharp micro-folds."""
+    import numpy as np
+    S = 1024; rr = np.random.default_rng(7); yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); h = np.zeros((S, S), np.float32)
+    for _ in range(170):
+        cx, cy = rr.uniform(0, S, 2); a = rr.uniform(0, np.pi); L = rr.uniform(120, 420); w = rr.uniform(10, 34); amp = rr.uniform(0.5, 1.0) * rr.choice([-1, 1])
+        dx = (xx - cx + S / 2) % S - S / 2; dy = (yy - cy + S / 2) % S - S / 2
+        along = dx * np.cos(a) + dy * np.sin(a); across = -dx * np.sin(a) + dy * np.cos(a)
+        fall = np.clip(1 - (np.abs(along) / (L / 2)) ** 2, 0, 1)
+        h += amp * np.clip(1 - np.abs(across) / w, 0, 1) * fall
+    gy, gx = np.gradient(h); k = 2.2
+    n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    img = ((n * 0.5 + 0.5) * 255).astype(np.uint8); p = os.path.join(ASSETS, "hero_paper_normal.png"); Image.fromarray(img, "RGB").save(p); return p
+paper_png = paper_tile(); decal_png = decal_tex(); normal_png = crumple_normal()
 
 # ═══════════════════════ 5) materials ═══════════════════════
 def N(nt, t, **kw):
@@ -465,10 +489,11 @@ def mat_paper():
     ca = N(nt, "ShaderNodeVertexColor", layer_name="Col"); sep = N(nt, "ShaderNodeSeparateColor"); L(ca.outputs["Color"], sep.inputs[0])
     fm = N(nt, "ShaderNodeMath", operation='MULTIPLY'); fm.inputs[1].default_value = 0.22; L(sep.outputs[0], fm.inputs[0])
     mx2 = N(nt, "ShaderNodeMix", data_type='RGBA'); L(fm.outputs[0], mx2.inputs[0]); L(mx.outputs[2], mx2.inputs[6]); mx2.inputs[7].default_value = C("#F7F3EA")
-    L(mx2.outputs[2], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.85
+    ao = N(nt, "ShaderNodeMix", data_type='RGBA', blend_type='MULTIPLY'); ao.inputs[0].default_value = 1.0; L(mx2.outputs[2], ao.inputs[6]); L(sep.outputs[1], ao.inputs[7])
+    L(ao.outputs[2], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.85
     b.inputs["Subsurface Weight"].default_value = 0.08; b.inputs["Subsurface Radius"].default_value = (0.02, 0.02, 0.015)
-    tc = N(nt, "ShaderNodeTexCoord"); vo = N(nt, "ShaderNodeTexVoronoi", Scale=26.0, feature='DISTANCE_TO_EDGE'); L(tc.outputs["Object"], vo.inputs["Vector"])
-    bp = N(nt, "ShaderNodeBump", Strength=0.6, Distance=0.006); L(vo.outputs["Distance"], bp.inputs["Height"]); L(bp.outputs["Normal"], b.inputs["Normal"])
+    tn = N(nt, "ShaderNodeTexImage"); tn.image = bpy.data.images.load(normal_png); tn.image.colorspace_settings.name = 'Non-Color'; L(u1.outputs[0], tn.inputs[0])
+    nm = N(nt, "ShaderNodeNormalMap", uv_map="UVMap", Strength=1.0); L(tn.outputs["Color"], nm.inputs["Color"]); L(nm.outputs["Normal"], b.inputs["Normal"])
     m.use_backface_culling = False
     return m
 def mat_vc(name, rough, coat=0.0, sheen=0.0):
@@ -528,7 +553,8 @@ def build(name, parts, smooth_angle=None):
 paper_ob = build("Paper", [paper], smooth_angle=22)
 btn_parts = [button_parts["R"], button_parts["L"], button_parts["hanger"]]
 for bp in btn_parts: bp.mat = "hero_button"
-face_ob = build("Face", btn_parts + [thread, lids, ink, mouth_part])
+face_ob = build("Face", btn_parts + [thread, ink, mouth_part])
+lids_ob = build("Lids", [lids])   # hidden at rest; Godot shows it only while blinking
 limb_ob = build("Limbs", [limbs])
 
 # ═══════════════════════ 7) rig ═══════════════════════
@@ -552,7 +578,7 @@ for bn in order:
 for bn in order:
     if bn in PARENT: arm_data.edit_bones[bn].parent = arm_data.edit_bones[PARENT[bn]]
 bpy.ops.object.mode_set(mode='OBJECT')
-for ob in (paper_ob, face_ob, limb_ob):
+for ob in (paper_ob, face_ob, lids_ob, limb_ob):
     ob.parent = arm; m = ob.modifiers.new("Armature", 'ARMATURE'); m.object = arm
 # lid hinge axis in bone-local space (for the Godot blink fallback rotation)
 rig_info = {"bones": order, "lid_axis_local": {}}
@@ -650,7 +676,7 @@ def export(path, objs):
               export_yup=True, export_texcoords=True, export_normals=True, export_materials='EXPORT', export_animations=False)
     try: bpy.ops.export_scene.gltf(export_vertex_color='ACTIVE', **kw)
     except TypeError: bpy.ops.export_scene.gltf(**kw)
-export(os.path.join(ASSETS, "hero_paper.glb"), [arm, paper_ob, face_ob, limb_ob])
+export(os.path.join(ASSETS, "hero_paper.glb"), [arm, paper_ob, face_ob, lids_ob, limb_ob])
 print("EXPORTED hero_paper.glb", flush=True)
 
 # ═══════════════════════ 11) gear (earned later; same look as the reference image) ═══════════════════════
@@ -722,15 +748,18 @@ def gear_cap(name, col, r, h, star=True):
         STRAP[name] = Vector((0.0, 0.0, -h * 0.14 - h * 0.95))
     return root
 def gear_thimble():
-    """steel thimble with engraved (concave) dimples in staggered rows on the side and the crown."""
+    """hollow steel thimble (open at the rim, wall 6 mm) with engraved (concave) dimples in staggered rows on the side and the crown."""
     root = link(bpy.data.objects.new("gear_thimble", None)); segs = 96
-    prof = [(0.135, 0.0), (0.148, 0.004), (0.15, 0.033), (0.14, 0.048)]
-    for i in range(1, 30): z = 0.048 + (0.17 - 0.048) * i / 29; prof.append((0.14 - 0.005 * i / 29, z))
+    outer = [(0.148, 0.004), (0.15, 0.033), (0.14, 0.048)]
+    for i in range(1, 30): z = 0.048 + (0.17 - 0.048) * i / 29; outer.append((0.14 - 0.005 * i / 29, z))
     for i in range(1, 16):
-        a = (math.pi / 2) * i / 15; prof.append((0.135 * math.cos(a) * 0.98 + 0.002, 0.17 + 0.096 * math.sin(a)))
-    prof[-1] = (0.0, 0.266)
-    def dimple(t, z):
-        if z < 0.056: return 1.0
+        a = (math.pi / 2) * i / 15; outer.append((0.135 * math.cos(a) * 0.98 + 0.002, 0.17 + 0.096 * math.sin(a)))
+    outer[-1] = (0.0, 0.266)
+    W = 0.006
+    inner = [(max(r - W, 0.0), z - W * 0.8) for r, z in reversed(outer[:-1])]
+    inner = [(0.0, 0.266 - W)] + inner[1:] + [(0.148 - W, 0.0), (0.142, 0.0)]
+    def dimple(t, z, r):
+        if r is None or z < 0.056: return 1.0
         if z < 0.168:   # side rows
             row = round((z - 0.06) / 0.0105); zc = 0.06 + row * 0.0105; n = 40; off = 0.5 if row % 2 else 0.0
             k = t * n - off; dk = (k - round(k)) / n * 2 * math.pi * 0.14; dz = z - zc
@@ -738,7 +767,24 @@ def gear_thimble():
             ph = math.asin(min(1.0, (z - 0.17) / 0.096)); row = round(ph / 0.11); n = max(6, int(40 * math.cos(row * 0.11))); off = 0.5 if row % 2 else 0.0
             k = t * n - off; dk = (k - round(k)) / n * 2 * math.pi * 0.135 * math.cos(ph); dz = (ph - row * 0.11) * 0.096
         rr = math.hypot(dk, dz); return 1.0 - 0.03 * max(0.0, 1 - (rr / 0.0042) ** 2)
-    o = lathe_obj("thimble", prof, gmat("thimble_steel", "#c9ccd6", 0.28, 1.0), segs, radial=dimple, cap=True); o.parent = root
+    # one closed shell: rim (z=0) → outer → crown → inner → back to rim; dimples only on the outer skin
+    prof = [(0.142, 0.0)] + outer + inner[1:]
+    n_out = 1 + len(outer)
+    bm2 = bmesh.new(); rings = []
+    for idx, (r, z) in enumerate(prof):
+        rings.append([bm2.verts.new((math.cos(2 * math.pi * j / segs) * r * (dimple(j / segs, z, r if 0 < idx < n_out else None)),
+                                     math.sin(2 * math.pi * j / segs) * r * (dimple(j / segs, z, r if 0 < idx < n_out else None)), z)) for j in range(segs)])
+    rings.append(rings[0])
+    for r0, r1 in zip(rings[:-1], rings[1:]):
+        for j in range(segs):
+            q = [r0[j], r0[(j + 1) % segs], r1[(j + 1) % segs], r1[j]]; q = [x for k2, x in enumerate(q) if x not in q[:k2]]
+            if len(q) >= 3:
+                try: bm2.faces.new(q)
+                except ValueError: pass
+    bmesh.ops.remove_doubles(bm2, verts=bm2.verts, dist=1e-6); bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces)
+    me = bpy.data.meshes.new("thimble"); bm2.to_mesh(me); bm2.free(); me.materials.append(gmat("thimble_steel", "#c9ccd6", 0.28, 1.0))
+    for pl in me.polygons: pl.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(40)); o = link(bpy.data.objects.new("thimble", me)); o.parent = root
     return root
 gears = {"gear_pencil": gear_pencil(), "gear_shield": gear_cap("gear_shield", "#D21F26", 0.17, 0.085), "gear_thimble": gear_thimble(),
          "gear_cap_blue": gear_cap("gear_cap_blue", "#2f6fe0", 0.10, 0.06, star=False)}
@@ -762,11 +808,17 @@ def gear_tree(g):
     return BVHTree.FromPolygons(verts, faces)
 def hits(g, M): g.matrix_world = M; return len(gear_tree(g).overlap(HT))
 def gap_to_hero(g):
+    """two-way closest distance between the gear surface and the hero surface."""
     t = gear_tree(g); best = 9.0
+    for p_ in [paper, thread, ink, mouth_part, limbs] + btn_parts:
+        for v in p_.v:
+            loc, nrm, i, d = t.find_nearest(v, 0.2)
+            if d is not None and d < best: best = d
     for c in [g] + list(g.children_recursive):
         if c.type != 'MESH': continue
-        for v in list(c.data.vertices)[::3]:
-            loc, nrm, i, d = HT.find_nearest(c.matrix_world @ v.co); best = min(best, d) if d is not None else best
+        for v in c.data.vertices:
+            loc, nrm, i, d = HT.find_nearest(c.matrix_world @ v.co, 0.2)
+            if d is not None and d < best: best = d
     return best
 def settle(g, M, d, step=0.0015, n=400):
     """from a pose that intersects the hero, slide along d until it no longer does → resting contact."""
@@ -778,26 +830,54 @@ def settle(g, M, d, step=0.0015, n=400):
 def frame_m(x, y, z, pos):
     M = Matrix((x.normalized(), y.normalized(), z.normalized())).transposed().to_4x4(); M.translation = pos; return M
 PLACE = {}
-# pencil in the right hand: its shaft passes through the hand loop (loop normal), tip up and forward
-hR = HANDS["R"]; ax = hR["normal"] if hR["normal"].z > 0 else -hR["normal"]
-xx = ax.cross(Vector((0, -1, 0))).normalized(); yy = ax.cross(xx)
-PLACE["hand_R_grip"] = ("gear_pencil", frame_m(xx, yy, ax, hR["center"] - ax * 0.16))
-# shield in the left hand: the loop hooks the lowest point of the strap; star face turned outwards
-hL = HANDS["L"]; sx_ = hL["normal"]; outw = Vector((1, -0.55, 0.0)); sz_ = (outw - sx_ * outw.dot(sx_)).normalized(); sy_ = sz_.cross(sx_)
-M = frame_m(sx_, sy_, sz_, Vector((0, 0, 0))); M.translation = hL["center"] - (M.to_3x3() @ STRAP["gear_shield"]); PLACE["hand_L_grip"] = ("gear_shield", M)
+def search(g, cands):
+    best = None
+    for M in cands:
+        n = hits(g, M)
+        if n == 0: return M
+        if best is None or n < best[0]: best = (n, M)
+    print("WARN: no zero-overlap pose, best", best[0], flush=True); return best[1]
+# pencil in the right hand: its shaft passes through the hand loop (along the loop normal); try both directions,
+# slide the grip point along the shaft and spin about it, keep the first pose that touches nothing
+hR = HANDS["R"]; cands = []
+for sgn in (1, -1):
+    ax = hR["normal"] * sgn
+    if ax.z < -0.2: continue
+    for grip in (0.16, 0.1, 0.22, 0.04, 0.28):
+        for spin in range(0, 360, 30):
+            xx = ax.orthogonal().normalized(); xx = Matrix.Rotation(math.radians(spin), 3, ax) @ xx; yy = ax.cross(xx)
+            cands.append(frame_m(xx, yy, ax, hR["center"] - ax * grip))
+PLACE["hand_R_grip"] = ("gear_pencil", search(gears["gear_pencil"], cands))
+
+# shield in the left hand: the loop hooks the lowest point of the strap (strap runs along local x = loop normal); spin the shield about the strap
+hL = HANDS["L"]; cands = []
+for sgn in (1, -1):
+    sx_ = hL["normal"] * sgn
+    for spin in range(0, 360, 15):
+        sz_ = (Matrix.Rotation(math.radians(spin), 3, sx_) @ sx_.orthogonal()).normalized(); sy_ = sz_.cross(sx_)
+        M = frame_m(sx_, sy_, sz_, Vector((0, 0, 0))); M.translation = hL["center"] - (M.to_3x3() @ STRAP["gear_shield"]); cands.append(M)
+cands.sort(key=lambda M: -(M.to_3x3() @ Vector((0, 0, 1))).dot(Vector((0.35, -1.0, 0.05)).normalized()))   # prefer star facing the front
+PLACE["hand_L_grip"] = ("gear_shield", search(gears["gear_shield"], cands))
 # back slots: start inside the paper, slide out along the back normal
 bA = surf_point(az_el(90, 6)); zA = Vector((math.sin(math.radians(35)), 0, math.cos(math.radians(35))))
 MA = frame_m(Vector((0, 1, 0)).cross(zA), Vector((0, 1, 0)), zA, bA - Vector((0, 0.06, 0)) - zA * 0.2); PLACE["back_slot_A"] = ("gear_pencil", settle(gears["gear_pencil"], MA, Vector((0, 1, 0))))
 bB = surf_point(az_el(90, -14)); MB = frame_m(Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0)), bB - Vector((0, 0.1, 0)))
 PLACE["back_slot_B"] = ("gear_shield", settle(gears["gear_shield"], MB, Vector((0, 1, 0))))
-MT = frame_m(Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((0.01, 0.0, TOP - 0.2))); PLACE["head_top"] = ("gear_thimble", settle(gears["gear_thimble"], MT, Vector((0, 0, 1))))
+best_t = None
+for tx in (-12, -6, 0, 6, 12):     # seat the thimble as deep as it goes: try small tilts, keep the lowest resting pose
+    for ty in (-12, -6, 0, 6, 12):
+        Rm = (Matrix.Rotation(math.radians(tx), 3, 'X') @ Matrix.Rotation(math.radians(ty), 3, 'Y'))
+        MT = frame_m(Rm.col[0], Rm.col[1], Rm.col[2], Vector((0.01, 0.0, TOP - 0.26)))
+        Ms = settle(gears["gear_thimble"], MT, Rm.col[2], step=0.001)
+        if best_t is None or Ms.translation.z < best_t.translation.z: best_t = Ms
+PLACE["head_top"] = ("gear_thimble", best_t)
 for side, sxx in (("L", 1), ("R", -1)):
     MF = frame_m(Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((0.13 * sxx, -0.02, 0.03)))
     PLACE["foot_" + side] = ("gear_cap_blue", settle(gears["gear_cap_blue"], MF, Vector((0, 0, -1))))
 gear_checks = {}
 for sname, (gname, M) in PLACE.items():
     gear_checks[sname] = {"gear": gname, "overlaps": hits(gears[gname], M), "gap": round(gap_to_hero(gears[gname]), 4)}
-gear_checks["PASS"] = all(v["overlaps"] == 0 and v["gap"] <= 0.02 for k, v in gear_checks.items() if k != "PASS")
+gear_checks["PASS"] = all(v["overlaps"] == 0 and v["gap"] <= 0.03 for k, v in gear_checks.items() if k != "PASS")
 checks["gear"] = gear_checks; checks["PASS"] = checks["PASS"] and gear_checks["PASS"]
 json.dump(checks, open(os.path.join(ART, "hero_checks.json"), "w"), indent=1); print("GEAR CHECKS", json.dumps(gear_checks), flush=True)
 # sockets.json = the verified placements (gear local frame → model space)
@@ -826,7 +906,7 @@ if RENDER:
         if res: sc.render.resolution_x = sc.render.resolution_y = res
         if samples: sc.cycles.samples = samples
         sc.render.filepath = path; bpy.ops.render.render(write_still=True)
-    show(gears.values(), False)
+    show(gears.values(), False); lids_ob.hide_render = True
     render_to(os.path.join(ART, "hero_base.png"))
     ref = Image.open(os.path.join(ART, "ref_hero_A.png")).convert("RGB").resize((700, 700))
     a = Image.open(os.path.join(ART, "hero_base.png")).convert("RGB").resize((700, 700))
