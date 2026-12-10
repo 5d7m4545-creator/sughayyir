@@ -9,6 +9,8 @@
  "button_L_min_gap": 0.002,
  "button_hanger_overlaps": 0,
  "button_hanger_min_gap": 0.002,
+ "button_R_paper_above_rim": 0.0,
+ "button_L_paper_above_rim": 0.0,
  "lid_R_t0.0_overlap_paper": 0,
  "lid_R_t0.0_overlap_buttons": 0,
  "lid_R_t0.25_overlap_paper": 0,
@@ -37,7 +39,7 @@
  "brow_scared_overlap_paper": 0,
  "brow_angry_overlap_paper": 0,
  "brow_tired_overlap_paper": 0,
- "hero_total_tris": 22192,
+ "hero_total_tris": 22256,
  "PASS": true,
  "gear": {
   "hand_R_grip": {
@@ -48,7 +50,7 @@
   "hand_L_grip": {
    "gear": "gear_shield",
    "overlaps": 0,
-   "gap": 0.0041
+   "gap": 0.0021
   },
   "back_slot_A": {
    "gear": "gear_pencil",
@@ -58,7 +60,7 @@
   "back_slot_B": {
    "gear": "gear_shield",
    "overlaps": 0,
-   "gap": 0.0013
+   "gap": 0.0001
   },
   "head_top": {
    "gear": "gear_thimble",
@@ -74,6 +76,12 @@
    "gear": "gear_cap_blue",
    "overlaps": 0,
    "gap": 0.0
+  },
+  "hand_L_block": {
+   "gear": "gear_shield",
+   "overlaps": 0,
+   "gap": 0.0,
+   "note": "left arm posed forward"
   },
   "PASS": true
  }

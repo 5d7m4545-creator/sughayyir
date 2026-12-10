@@ -1,0 +1,135 @@
+{
+ "_doc": "Bed-local Godot coords (game units, Y-up). Place bed.glb at bed_origin. Mirrored in x (draped side \u2192 +x, east).",
+ "bed_origin": [
+  15.5,
+  0.0,
+  26.5
+ ],
+ "mattress_top": 12.5,
+ "mattress_half": [
+  9.359999999999998,
+  23.18
+ ],
+ "carved_star_sizes": [
+  1.04,
+  0.88,
+  0.74,
+  0.62,
+  0.5,
+  0.4
+ ],
+ "quilt_stars": [
+  [
+   -5.46,
+   12.685,
+   -5.278
+  ],
+  [
+   5.12,
+   12.676,
+   -5.623
+  ],
+  [
+   -7.99,
+   12.702,
+   0.587
+  ],
+  [
+   6.73,
+   12.687,
+   1.968
+  ],
+  [
+   2.36,
+   12.686,
+   -7.347
+  ],
+  [
+   -4.08,
+   12.673,
+   3.002
+  ]
+ ],
+ "quilt_star_radius": [
+  1.572,
+  1.484,
+  1.407,
+  1.341,
+  1.275,
+  1.22
+ ],
+ "pompoms": [
+  [
+   11.594,
+   1.303,
+   22.892
+  ],
+  [
+   11.511,
+   1.211,
+   10.342
+  ]
+ ],
+ "moon_center": [
+  -0.0,
+  18.1,
+  -24.092
+ ],
+ "drawer_closed": [
+  0.0,
+  15.44,
+  -24.1
+ ],
+ "drawer_open_dz": 1.6,
+ "drawer_floor_y": 15.08,
+ "throw_hang_x": 19.7,
+ "quilt_hang_x": 16.3,
+ "side_rail_outer_x": 10.3,
+ "throw_z": [
+  10.4,
+  22.7
+ ],
+ "lazzouq": [
+  -4.0,
+  14.521,
+  -17.9
+ ],
+ "pillow_top": 14.549,
+ "pillow_center": [
+  -0.0,
+  0.0,
+  -18.3
+ ],
+ "pillow_half": [
+  7.800000000000001,
+  4.0
+ ],
+ "headboard_front_z": -24.1,
+ "footboard_z": 24.4,
+ "footboard_top": 18.0,
+ "headboard_top": 25.0,
+ "posts": [
+  [
+   11.4,
+   0.0,
+   24.4
+  ],
+  [
+   11.4,
+   0.0,
+   -24.4
+  ],
+  [
+   -11.4,
+   0.0,
+   24.4
+  ],
+  [
+   -11.4,
+   0.0,
+   -24.4
+  ]
+ ],
+ "post_half": 1.1,
+ "slat_y": 9.3
+}

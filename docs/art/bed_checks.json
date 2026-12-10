@@ -1,0 +1,22 @@
+{
+ "quilt_x_mattress": 0,
+ "quilt_x_wood": 0,
+ "quilt_x_pillow": 0,
+ "throw_x_wood": 0,
+ "throw_x_mattress": 0,
+ "throw_x_quilt": 0,
+ "pompoms_x_each_other": 0,
+ "pompoms_x_wood": 0,
+ "pompoms_x_quilt": 0,
+ "pillow_x_mattress": 0,
+ "pillow_contact_gap_game": 0.01,
+ "lazzouq_x_pillow": 0,
+ "lazzouq_contact_gap_game": 0.016,
+ "mattress_on_slats_gap_game": 0.0,
+ "moon_x_panel": 0,
+ "drawer_x_frame": 0,
+ "goldenpaper_x_drawer": 0,
+ "bed_tris_LOD0": 11420,
+ "under_bed_clear_game": 8.0,
+ "PASS": true
+}

@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(HERE)); ASSETS = os.path.join(ROOT, "assets", "sughayyir"); ART = os.path.join(ROOT, "docs", "art"); DATA = os.path.join(ROOT, "data")
 RENDER = "--render" in sys.argv; FAST = "--fast" in sys.argv
+BED_CAM = ((-2.5, -2.25, 1.5), (0.0, 0.0, 0.5), 30); BED_EXPOSURE = -1.25
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 R = random.Random(8); S20 = 20.0
 
@@ -48,15 +49,15 @@ def make_atlas():
         for y in range(S):
             for x in range(S):
                 u, v = x / S, y / S
-                g = v * 7 + 0.18 * math.sin(2 * math.pi * (u * 2) + ph[0]) + 0.08 * math.sin(2 * math.pi * (u * 5 + v) + ph[1])
-                t = 0.5 + 0.5 * math.sin(2 * math.pi * g); t2 = 0.5 + 0.5 * math.sin(2 * math.pi * (g * 3.0 + 0.2 * math.sin(2 * math.pi * u * 3 + ph[2])))
+                g = u * 4 + 0.12 * math.sin(2 * math.pi * (v * 1) + ph[0]) + 0.05 * math.sin(2 * math.pi * (v * 3 + u) + ph[1])   # grain runs along v (the board's length)
+                t = 0.5 + 0.5 * math.sin(2 * math.pi * g); t2 = 0.5 + 0.5 * math.sin(2 * math.pi * (g * 3.0 + 0.2 * math.sin(2 * math.pi * v * 2 + ph[2])))
                 k = 0.55 * t + 0.25 * t2 + 0.2 * (0.5 + 0.5 * math.sin(2 * math.pi * (u * 1 + v * 2) + ph[3]))
                 c = [int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3)]
                 if t2 > 0.93: c = [int(a * 0.82 + b * 0.18) for a, b in zip(c, c2)]
                 px[x, y] = tuple(c)
         return im.filter(ImageFilter.GaussianBlur(0.5))
-    put("wood", wood((184, 98, 44), (226, 142, 72), (120, 58, 24), 1))
-    put("wood_dark", wood((120, 62, 30), (160, 90, 46), (80, 40, 18), 2))
+    put("wood", wood((150, 76, 30), (206, 118, 56), (92, 42, 16), 1))
+    put("wood_dark", wood((104, 52, 24), (140, 74, 36), (66, 32, 14), 2))
     q = Image.new("RGB", (S, S), (28, 48, 112)); d = ImageDraw.Draw(q)
     for _ in range(14):
         x, y, r = rr.uniform(0, S), rr.uniform(0, S), rr.uniform(4, 8)
@@ -169,12 +170,12 @@ def set_uv(ob, region, tile_m, mode="box", grain="Z", fixed=None):
             if mode == "box": l0.data[li].uv = (co[vax] / tile_m, co[uax] / tile_m)
             elif mode == "fixed": l0.data[li].uv = fixed
             l2.data[li].uv = org
-def mk(name, bm, region, tile_m=0.25, mode="box", grain="Z", smooth=True, angle=40):
+def mk(name, bm, region, tile_m=0.25, mode="box", grain="Z", smooth=True, angle=40, fixed=None):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(MAT)
     ob = link(bpy.data.objects.new(name, me))
     for p in me.polygons: p.use_smooth = smooth
     if smooth: me.set_sharp_from_angle(angle=math.radians(angle))
-    set_uv(ob, region, tile_m, mode, grain); return ob
+    set_uv(ob, region, tile_m, mode, grain, fixed); return ob
 def box(name, size, center, region, bevel=0.006, grain="Z", segs=1, tile_m=0.25):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co = Vector((v.co.x * size[0] + center[0], v.co.y * size[1] + center[1], v.co.z * size[2] + center[2]))
@@ -362,11 +363,14 @@ def pil_h(x, y):
 base = pil_h(LZ.x, LZ.y)
 for v in laz.data.vertices:      # the jelly sags onto the pillow: bottom ring follows the pillow surface
     if v.co.z < 0.03:
-        hz = pil_h(LZ.x + v.co.x, LZ.y + v.co.y)
-        if hz is not None: v.co.z += (hz - base + 0.0008) * (1 - v.co.z / 0.03) + (0.0008 * v.co.z / 0.03 if False else 0)
+        w_ = Matrix.Rotation(-0.6, 3, 'Z') @ Vector((v.co.x, v.co.y, 0)); hz = pil_h(LZ.x + w_.x, LZ.y + w_.y)
+        if hz is not None: v.co.z += (hz - base + 0.0008) * (1 - v.co.z / 0.03)
 laz.location = (LZ.x, LZ.y, base); laz.rotation_euler = (0, 0, -0.6)
 
 # ═══════════════════════ cloth: quilt (navy print, yellow border) + knit throw ═══════════════════════
+def T_(o):
+    bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh(); mw = o.matrix_world
+    t2 = BVHTree.FromPolygons([tuple(mw @ v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear(); return t2
 def cloth_grid(name, sx, sy, nx, ny, center, z, regions, tile_m, border=0.0, jitter=0.0):
     bm = bmesh.new(); uv0 = bm.loops.layers.uv.new("UVMap"); uv2 = bm.loops.layers.uv.new("UV2"); g = []
     for j in range(ny + 1):
@@ -400,14 +404,48 @@ def simulate(ob, frames, mass, bend, grow=0.0, quality=7, pins=None):
     ob.modifiers.clear(); ob.data = me; sc.frame_set(1)
     for vg in list(ob.vertex_groups): ob.vertex_groups.remove(vg)
     for p in me.polygons: p.use_smooth = True
-QX0, QX1 = -IN_X - 0.40, RAIL_IN + 0.03; QY0, QY1 = -IN_Y + 0.012, IN_Y - 0.47
+QX0, QX1 = -IN_X - 0.30, RAIL_IN + 0.03; QY0, QY1 = -IN_Y + 0.012, IN_Y - 0.47
 quilt = cloth_grid("Quilt", QX1 - QX0, QY1 - QY0, 30, 38, ((QX0 + QX1) / 2, (QY0 + QY1) / 2), TOP + 0.05, ("quilt", "border"), 0.25, border=0.07, jitter=0.02)
-simulate(quilt, 60 if FAST else 90, 0.3, 0.4, grow=0.02); print("QUILT SIM", flush=True)
+def pin_top(ob, surf_z, margin, lift=0.006):
+    """vertices lying over the mattress top are pinned flat on it (a quilt does not slide off a real bed): only the overhang drapes."""
+    pins = []
+    for v in ob.data.vertices:
+        if -RAIL_IN + margin < v.co.x < RAIL_IN - 0.04:
+            z = surf_z(v.co.x, v.co.y)
+            if z is not None: v.co.z = z + lift + 0.004 * abs(noise.noise(Vector((v.co.x * 9, v.co.y * 9, 4.0)))); pins.append(v.index)
+    return pins
+mtree = BVHTree.FromObject(mat_ob, bpy.context.evaluated_depsgraph_get())
+def mat_z(x, y):
+    if abs(y - PIL_C.y) < PIL_SY / 2 + 0.06: return None
+    loc, nrm, i, d = mtree.ray_cast(Vector((x, y, 2.0)), Vector((0, 0, -1))); return loc.z if loc else None
+simulate(quilt, 60 if FAST else 90, 0.3, 0.4, grow=0.02, pins=pin_top(quilt, mat_z, 0.04)); print("QUILT SIM", min(v.co.z for v in quilt.data.vertices), flush=True)
+def resolve(cloth, solids, push=0.003, iters=12):
+    """nudge cloth vertices of any intersecting triangle outwards from the nearest solid surface until nothing intersects."""
+    for it in range(iters):
+        tc = T_(cloth); bad = set()
+        for so in solids:
+            ts = T_(so)
+            for fi, _ in tc.overlap(ts): bad.update(cloth.data.polygons[fi].vertices)
+        if not bad: return it
+        tss = [T_(so) for so in solids]
+        for vi in bad:
+            v = cloth.data.vertices[vi]; best = None
+            for ts in tss:
+                loc, nrm, i, d = ts.find_nearest(v.co)
+                if loc is not None and (best is None or d < best[0]): best = (d, loc, nrm)
+            if best: v.co = best[1] + best[2] * (push * (it + 1))
+        cloth.data.update()
+    return iters
+print("RESOLVE quilt", resolve(quilt, [mat_ob, pil]), flush=True)
 quilt.modifiers.new("collision", 'COLLISION'); quilt.collision.thickness_outer = 0.012
 TX0, TX1 = -IN_X - 0.47, RAIL_IN + 0.06; TY0, TY1 = -IN_Y + 0.03, -0.52
 throw = cloth_grid("Throw", TX1 - TX0, TY1 - TY0, 34, 12, ((TX0 + TX1) / 2, (TY0 + TY1) / 2), TOP + 0.09, ("knit", "knit"), 0.1, jitter=0.01)
-simulate(throw, 60 if FAST else 90, 0.45, 1.2, grow=0.02); print("THROW SIM", flush=True)
+qtree0 = BVHTree.FromObject(quilt, bpy.context.evaluated_depsgraph_get())
+def quilt_z(x, y):
+    loc, nrm, i, d = qtree0.ray_cast(Vector((x, y, 2.0)), Vector((0, 0, -1))); return loc.z if loc else None
+simulate(throw, 60 if FAST else 90, 0.45, 1.2, grow=0.02, pins=pin_top(throw, quilt_z, 0.06, 0.011)); print("THROW SIM", min(v.co.z for v in throw.data.vertices), flush=True)
 quilt.modifiers.clear()
+print("RESOLVE throw", resolve(throw, [mat_ob, quilt]), flush=True)
 for o in colliders: o.modifiers.remove(o.modifiers["collision"])
 # pom-poms hang under the two corners of the draped side (hang points for the climb)
 pompoms = []; tv = throw.data.vertices; nx_, ny_ = 34, 12
@@ -415,6 +453,11 @@ for idx in (0, ny_ * (nx_ + 1)):
     c = tv[idx].co.copy()
     pp = lathe(f"Pompom_{len(pompoms) + 1}", [(0.0, -0.038), (0.024, -0.033), (0.037, -0.016), (0.04, 0.0), (0.037, 0.016), (0.024, 0.033), (0.0, 0.038)], "yarn", 12,
                (c.x, c.y, c.z - 0.041), radial=lambda t, z: 1.0 + 0.12 * noise.noise(Vector((t * 9, z * 80, 1.0))), tile_m=0.05)
+    tw = [T_(o) for o in frame if o.name.startswith(("post", "side", "fb_rail", "spindle", "collar"))] + [T_(quilt)]
+    for it in range(60):
+        tp = T_(pp)
+        if not any(tp.overlap(t2) for t2 in tw): break
+        pp.location.x -= 0.003; pp.location.z -= 0.0015; bpy.context.view_layer.update()
     pompoms.append(pp)
 
 # ═══════════════════════ quilt puzzle stars (printed; glow when stepped on) + constellation lines ═══════════════════════
