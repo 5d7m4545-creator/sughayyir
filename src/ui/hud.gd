@@ -1,0 +1,118 @@
+class_name Hud
+extends CanvasLayer
+## In-game HUD: size meter, secrets, boss bar, toasts, story subtitles, hints, title cards, pause menu.
+
+signal pause_requested
+
+var root: Control
+var size_bar: ProgressBar
+var size_lbl: Label
+var secret_lbl: Label
+var boss_box: VBoxContainer
+var boss_bar: ProgressBar
+var boss_name: Label
+var toast_lbl: Label
+var sub_lbl: Label
+var hint_lbl: Label
+var card: Label
+var card_sub: Label
+var fade_rect: ColorRect
+var touch: TouchPad
+var _toast_t := 0.0
+var _sub_t := 0.0
+var _card_t := 0.0
+var _hint_t := 0.0
+
+func _ready() -> void:
+	layer = 10
+	add_to_group("hud")
+	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UiTheme.make()
+	add_child(root)
+	touch = TouchPad.new(); root.add_child(touch)
+	# size meter (top right, RTL)
+	var box := PanelContainer.new(); box.position = Vector2(-330, 18); box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.offset_left = -340; box.offset_right = -20; box.offset_top = 16; box.offset_bottom = 84
+	root.add_child(box)
+	var hb := HBoxContainer.new(); hb.layout_direction = Control.LAYOUT_DIRECTION_RTL; box.add_child(hb)
+	size_lbl = _label("حجم", 22); hb.add_child(size_lbl)
+	size_bar = ProgressBar.new(); size_bar.min_value = 0.4; size_bar.max_value = 1.6; size_bar.show_percentage = false
+	size_bar.custom_minimum_size = Vector2(200, 26); size_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var fill := StyleBoxFlat.new(); fill.bg_color = Color("2fe0b8"); fill.set_corner_radius_all(12)
+	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0, 0, 0, 0.35); bg.set_corner_radius_all(12)
+	size_bar.add_theme_stylebox_override("fill", fill); size_bar.add_theme_stylebox_override("background", bg)
+	size_bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+	hb.add_child(size_bar)
+	secret_lbl = _label("", 22); secret_lbl.position = Vector2(24, 20); root.add_child(secret_lbl)
+	# pause button (top-left)
+	var pb := Button.new(); pb.text = "⏸"; pb.custom_minimum_size = Vector2(64, 64)
+	pb.set_anchors_preset(Control.PRESET_TOP_LEFT); pb.position = Vector2(20, 70)
+	pb.pressed.connect(func(): pause_requested.emit())
+	root.add_child(pb)
+	# boss bar
+	boss_box = VBoxContainer.new(); boss_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boss_box.offset_left = -300; boss_box.offset_right = 300; boss_box.offset_top = 14; boss_box.visible = false
+	root.add_child(boss_box)
+	boss_name = _label("", 26); boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_box.add_child(boss_name)
+	boss_bar = ProgressBar.new(); boss_bar.show_percentage = false; boss_bar.custom_minimum_size = Vector2(600, 20)
+	var bf := StyleBoxFlat.new(); bf.bg_color = Color("ff4d6d"); bf.set_corner_radius_all(10)
+	boss_bar.add_theme_stylebox_override("fill", bf); boss_bar.add_theme_stylebox_override("background", bg)
+	boss_box.add_child(boss_bar)
+	# texts
+	toast_lbl = _center_label(30, 0.2); sub_lbl = _center_label(28, 0.78); hint_lbl = _center_label(24, 0.66)
+	hint_lbl.add_theme_color_override("font_color", Color("ffe08a"))
+	card = _center_label(64, 0.36); card_sub = _center_label(30, 0.47)
+	fade_rect = ColorRect.new(); fade_rect.color = Color(0, 0, 0, 0); fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade_rect)
+
+func _label(t: String, fs: int) -> Label:
+	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); l.add_theme_constant_override("outline_size", 8)
+	return l
+
+func _center_label(fs: int, y: float) -> Label:
+	var l := _label("", fs)
+	l.set_anchors_preset(Control.PRESET_FULL_RECT); l.anchor_top = y; l.anchor_bottom = y; l.offset_top = -50; l.offset_bottom = 50
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.offset_left = 140; l.offset_right = -140
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.modulate.a = 0.0
+	root.add_child(l)
+	return l
+
+func set_size(s: float) -> void:
+	size_bar.value = s
+	var st := size_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	st.bg_color = Color("ff6b6b") if s < 0.6 else (Color("7cf5d9") if s >= 1.25 else Color("2fe0b8"))
+	size_lbl.text = "كبير" if s >= 1.25 else ("صغير" if s <= 0.7 else "حجم")
+
+func set_secrets(n: int, total: int) -> void:
+	secret_lbl.text = "📜 %d / %d" % [n, total]
+
+func toast(t: String, time := 2.2) -> void:
+	toast_lbl.text = t; _toast_t = time
+
+func say(t: String, time := 3.2) -> void:
+	sub_lbl.text = t; _sub_t = time
+
+func hint(t: String, time := 5.0) -> void:
+	if not Game.settings.hints: return
+	hint_lbl.text = "💡 " + t; _hint_t = time
+
+func title_card(t: String, sub := "", time := 3.0) -> void:
+	card.text = t; card_sub.text = sub; _card_t = time
+
+func boss(show: bool, name := "", frac := 1.0) -> void:
+	boss_box.visible = show
+	if name != "": boss_name.text = name
+	boss_bar.value = frac * 100.0
+
+func fade_to(a: float, t := 0.6) -> void:
+	var tw := create_tween(); tw.tween_property(fade_rect, "color:a", a, t)
+
+func _process(dt: float) -> void:
+	for pair in [[toast_lbl, "_toast_t"], [sub_lbl, "_sub_t"], [hint_lbl, "_hint_t"], [card, "_card_t"]]:
+		var l: Label = pair[0]; var key: String = pair[1]
+		var v: float = get(key) - dt
+		set(key, v)
+		l.modulate.a = clamp(v * 3.0, 0.0, 1.0)
+	card_sub.modulate.a = card.modulate.a

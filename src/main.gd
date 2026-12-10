@@ -1,0 +1,64 @@
+extends Node
+## Entry point: title screen over the live room, menus, pause, and handing control to the chapter.
+## Command-line test hooks (used by tools/shots.gd and CI): --shot=<name> --at=<checkpoint>
+
+var world: Chapter1
+var menus: Menus
+var _paused := false
+
+func _ready() -> void:
+	world = Chapter1.new(); add_child(world)
+	world.paused.connect(_pause)
+	menus = Menus.new(); add_child(menus)
+	menus.start_new.connect(_start_new)
+	menus.continue_game.connect(_continue)
+	menus.open_chapter.connect(_open_chapter)
+	menus.resume.connect(_resume)
+	menus.restart_checkpoint.connect(func(): _resume(); world.restart_checkpoint())
+	menus.to_title.connect(_to_title)
+	await get_tree().process_frame
+	world.setup_title()
+	menus.show_title()
+
+func _start_new() -> void:
+	Game.wipe_progress()
+	menus.clear()
+	world.play_intro()
+
+func _continue() -> void:
+	menus.clear()
+	world.resume_from_save()
+
+func _open_chapter(i: int) -> void:
+	menus.clear()
+	if i == 0:
+		if Game.data.intro_seen: world.resume_from_save()
+		else: world.play_intro()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause") and world.mode == "play":
+		_resume() if _paused else _pause()
+
+func _pause() -> void:
+	if world.mode != "play": return
+	_paused = true; get_tree().paused = true
+	world.hud.touch.release_all()
+	menus.show_pause()
+
+func _resume() -> void:
+	_paused = false; get_tree().paused = false
+	menus.clear()
+
+func _to_title() -> void:
+	_resume()
+	world.queue_free()
+	world = Chapter1.new(); add_child(world)
+	world.paused.connect(_pause)
+	await get_tree().process_frame
+	world.setup_title()
+	menus.show_title()
+
+func _notification(what: int) -> void:
+	# pause automatically when the app goes to the background
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and world and world.mode == "play" and not _paused:
+		_pause()
