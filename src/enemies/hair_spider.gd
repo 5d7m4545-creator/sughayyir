@@ -40,7 +40,7 @@ func think(dt: float, d: float) -> void:
 		"shake":  # telegraph
 			velocity = Vector3.ZERO
 			vis.position.x = sin(st * 50.0) * 0.06
-			ring.visible = true; ring.global_position = Vector3(_drop_to.x, _drop_to.y - Slime.BASE_R * player.size + 0.05, _drop_to.z)
+			ring.visible = true; ring.global_position = Vector3(_drop_to.x, _drop_to.y - player.body_radius() + 0.05, _drop_to.z)
 			ring.scale = Vector3.ONE * (1.2 - st * 0.4)
 			global_position.x = lerp(global_position.x, _drop_to.x, 1.0 - exp(-4 * dt))
 			global_position.z = lerp(global_position.z, _drop_to.z, 1.0 - exp(-4 * dt))

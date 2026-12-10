@@ -14,7 +14,7 @@ var phase := 0          # 0 = sleeping (before the fight)
 var hits := 0
 var state := "sleep"
 var st := 0.0
-var player: Slime
+var player: Player
 var chapter: Node
 var body: Node3D
 var eyes: Array[MeshInstance3D] = []
@@ -79,7 +79,7 @@ func hp_frac() -> float:
 	return 1.0 - float((phase - 1) * HP_PER_PHASE + hits) / float(HP_PER_PHASE * 3)
 
 func start_fight() -> void:
-	player = get_tree().get_first_node_in_group("player") as Slime
+	player = get_tree().get_first_node_in_group("player") as Player
 	_set_phase(1)
 
 func _set_phase(p: int) -> void:

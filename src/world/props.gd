@@ -43,7 +43,7 @@ class Drop extends Area3D:
 		if p and p.global_position.distance_to(global_position) < 2.4:
 			global_position = global_position.lerp(p.global_position, 1.0 - exp(-6.0 * dt))  # gentle magnet
 	func _on_body(b: Node) -> void:
-		if b is Slime:
+		if b is Player:
 			b.grow(amount)
 			get_tree().call_group("fx", "spawn_burst", global_position + Vector3.UP * 0.3, Color(0.4, 1.0, 0.9), 6)
 			queue_free()
@@ -63,7 +63,7 @@ class SecretPage extends Area3D:
 		_mi = MeshInstance3D.new(); _mi.mesh = q; _mi.material_override = m; add_child(_mi); _mi.position.y = 0.8
 		var l := OmniLight3D.new(); l.light_color = Color("ffd36b"); l.omni_range = 2.5; l.light_energy = 1.2; l.position.y = 0.8; add_child(l)
 		body_entered.connect(func(b):
-			if b is Slime and Game.add_secret(id):
+			if b is Player and Game.add_secret(id):
 				Game.sfx("secret"); Game.vibrate(40)
 				get_tree().call_group("hud", "toast", "ورقة سرية! 📜")
 				get_tree().call_group("chapter", "secrets_changed")
@@ -87,7 +87,7 @@ class Checkpoint extends Area3D:
 		_on = Game.data.checkpoint == id
 		_flag.material_override = Build.mat(Color("2fe0b8"), 0.6, 0.6) if _on else Build.mat(Color("bbbbbb"), 0.8)
 		body_entered.connect(func(b):
-			if b is Slime and not _on:
+			if b is Player and not _on:
 				_on = true
 				_flag.material_override = Build.mat(Color("2fe0b8"), 0.6, 0.6)
 				b.checkpoint_pos = global_position + Vector3.UP * 0.6
@@ -107,7 +107,7 @@ class Trigger extends Area3D:
 		var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = box; cs.shape = sh; add_child(cs)
 		body_entered.connect(_enter); body_exited.connect(_exit)
 	func _enter(b: Node) -> void:
-		if not b is Slime: return
+		if not b is Player: return
 		match kind:
 			"kill": get_tree().call_group("chapter", "fell", b)
 			"event":
@@ -116,7 +116,7 @@ class Trigger extends Area3D:
 			"load": get_tree().call_group("chapter", "ensure_zones", event)
 			"side": get_tree().call_group("chapter", "side_view", true, normal, global_position)
 	func _exit(b: Node) -> void:
-		if b is Slime and kind == "side":
+		if b is Player and kind == "side":
 			get_tree().call_group("chapter", "side_view", false, normal, global_position)
 
 # ───────────────────────── cardboard wall (big slime smashes it) ─────────────────────────
@@ -136,7 +136,7 @@ class Breakable extends StaticBody3D:
 		Game.sfx("break"); Game.vibrate(50); Game.hitstop(0.08)
 		get_tree().call_group("cam", "shake", 0.45)
 		get_tree().call_group("fx", "spawn_burst", global_position + Vector3.UP * size.y * 0.5, Color("c89a5e"), 24)
-		if by is Slime: by.set_expression("joy", 0.8)
+		if by is Player: by.set_expression("joy", 0.8)
 		queue_free()
 	func on_shot(_s: Node, _p: Vector3) -> void:
 		get_tree().call_group("hud", "hint", "الكرتون قوي… لازم تكون كبير وتصدمه بجسمك")
@@ -186,7 +186,7 @@ class Catapult extends Node3D:
 				var tw := create_tween(); tw.tween_property(board, "rotation:z", 0.32, 0.12)
 				_launch()
 	func _launch() -> void:
-		var p := get_tree().get_first_node_in_group("player") as Slime
+		var p := get_tree().get_first_node_in_group("player") as Player
 		if p == null: return
 		var low_end := to_global(Vector3(-LEN / 2 + 0.6, 0.6, 0))
 		if p.global_position.distance_to(low_end) < 1.8 and p.is_on_floor():
@@ -213,4 +213,4 @@ class RailStart extends Area3D:
 		var cs := CollisionShape3D.new(); var sh := SphereShape3D.new(); sh.radius = 1.3; cs.shape = sh; add_child(cs)
 		cs.position = points[0] + Vector3.UP * 0.6
 		body_entered.connect(func(b):
-			if b is Slime and b.mode == "normal": b.ride_rail(path, 12.0))
+			if b is Player and b.mode == "normal": b.ride_rail(path, 12.0))

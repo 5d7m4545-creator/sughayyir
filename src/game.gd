@@ -43,7 +43,7 @@ func _ready() -> void:
 func _setup_input() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT], "move_fwd": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
-		"jump": [KEY_SPACE], "throw": [KEY_J], "power": [KEY_K], "interact": [KEY_E], "pause": [KEY_ESCAPE],
+		"jump": [KEY_SPACE], "throw": [KEY_J], "attack": [KEY_J], "shield": [KEY_L], "power": [KEY_K], "interact": [KEY_E], "pause": [KEY_ESCAPE],
 		"cam_left": [KEY_Q], "cam_right": [KEY_R],
 	}
 	for a in keys:

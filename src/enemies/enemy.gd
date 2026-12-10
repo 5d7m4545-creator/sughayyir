@@ -2,13 +2,13 @@ class_name Enemy
 extends CharacterBody3D
 ## Shared enemy logic: HP, contact damage, readable telegraphs, poof into colored dust (no gore), drop slime droplets.
 
-var hp := 2
+var hp := 2.0
 var radius := 0.6
 var touch_dmg := 0.15
 var drops := 2
 var state := "idle"
 var st := 0.0
-var player: Slime
+var player: Player
 var vis: Node3D
 var home := Vector3.ZERO
 var poof_col := Color("b9b2c8")
@@ -40,7 +40,7 @@ func set_state(s: String) -> void:
 
 func _physics_process(dt: float) -> void:
 	if player == null:
-		player = get_tree().get_first_node_in_group("player") as Slime
+		player = get_tree().get_first_node_in_group("player") as Player
 		if player == null: return
 	# sleep when far from the player (cheap): no AI, no physics
 	var d := global_position.distance_to(player.global_position)
@@ -48,7 +48,7 @@ func _physics_process(dt: float) -> void:
 	if not _active: return
 	st += dt
 	think(dt, d)
-	if d < radius + Slime.BASE_R * player.size + 0.05 and state != "dizzy" and state != "dead":
+	if d < radius + player.body_radius() + 0.05 and state != "dizzy" and state != "dead":
 		player.take_hit(touch_dmg, global_position)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * 4.0)
@@ -69,9 +69,9 @@ func face_to(p: Vector3, dt: float, k := 8.0) -> void:
 	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-k * dt))
 
 func on_shot(shot: Node, _p: Vector3) -> void:
-	hurt(int(round(shot.power)) if shot.get("power") != null else 1)
+	hurt(float(shot.power) if shot.get("power") != null else 1.0)
 
-func hurt(n := 1) -> void:
+func hurt(n: float = 1.0) -> void:
 	if state == "dead": return
 	hp -= n; _flash = 1.0
 	Game.sfx("hit"); Game.vibrate(20)

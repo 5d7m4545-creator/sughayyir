@@ -1,9 +1,8 @@
 class_name Slime
-extends CharacterBody3D
+extends Player
 ## The hero. Size is both health and ammo: throwing shrinks it, drops grow it back.
 
 signal size_changed(s: float)
-signal died
 signal expression_changed(e: String)
 
 const MIN_SIZE := 0.4
@@ -15,23 +14,12 @@ const GRAV := 24.0
 const THROW_COST := 0.06
 const STICK_TIME := 1.8
 
-var size := 1.0
 var pending_grow := 0.0
-var mode := "normal"         # normal / wall / ceiling / rail / locked
-var cam_yaw := 0.0           # set by the camera rig
-var yaw_override := NAN      # chase sections: fixed control direction
-var plane_lock := Vector3.ZERO  # non-zero normal = side-view section (movement locked to a plane)
-var plane_origin := Vector3.ZERO
-var invuln := 0.0
 var stick_left := STICK_TIME
 var wall_n := Vector3.ZERO
-var face := Vector3.FORWARD
 var expression := "happy"
 var can_throw := true
 var enabled_powers := {"throw": true}
-var checkpoint_pos := Vector3.ZERO
-var external_force := Vector3.ZERO   # wind, boss inhale...
-var dark := 0.0                       # 0..1 lights-off glow
 var rail: Path3D
 var rail_off := 0.0
 var rail_speed := 0.0
@@ -61,7 +49,6 @@ var pupils: Array[MeshInstance3D] = []
 var mouth: MeshInstance3D
 var light: OmniLight3D
 var trail: Array[MeshInstance3D] = []
-var shot_parent: Node
 
 func _ready() -> void:
 	collision_layer = Build.L_PLAYER
@@ -198,6 +185,8 @@ func take_hit(amount: float, from: Vector3, knock := 7.0) -> void:
 		died.emit()
 	else:
 		set_size(size - amount, true)
+
+func body_radius() -> float: return BASE_R * size
 
 func is_big() -> bool: return size >= BIG
 func is_small() -> bool: return size <= SMALL

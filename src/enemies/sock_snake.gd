@@ -64,7 +64,7 @@ func think(dt: float, d: float) -> void:
 			if st > 1.4: head.rotation.z = 0; set_state("sway")
 	_pose(dt)
 	# the head itself is the dangerous part during a lunge
-	if state == "lunge" and head.global_position.distance_to(player.global_position) < 0.9 + Slime.BASE_R * player.size:
+	if state == "lunge" and head.global_position.distance_to(player.global_position) < 0.9 + player.body_radius():
 		player.take_hit(touch_dmg, head.global_position)
 
 func on_hurt() -> void:
