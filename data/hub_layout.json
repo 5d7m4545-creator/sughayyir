@@ -1,0 +1,32 @@
+{
+ "_doc": "Hub residents + pickups (addendum 1 م١-٢, م١-٩). Room units (1 = 4 cm). npcs: model, pos (feet), yaw (deg, model +Z faces yaw 0 = south), talk = dialogue key. bag_balls: crumpled ideas inside the bag. pickups: buttons 1/5/25 + tape (heals half a heart). checkpoints: sticky notes. objects: object-dictionary lines (م١-٣), once each.",
+ "npcs": {
+  "abu_hibr": {"model": "npc_abu_hibr", "pos": [83.0, 0, 17.5], "yaw": 50, "talk": "hub_abu_hibr", "talk_r": 2.6},
+  "asira": {"model": "npc_asira", "pos": [90.0, 0, 16.2], "yaw": 0, "talk": "hub_asira", "talk_r": 2.8},
+  "crane": {"model": "npc_crane", "pos": [95.5, 0, 17.5], "yaw": -30, "talk": "hub_crane", "talk_r": 3.4}
+ },
+ "bag_balls": [
+  {"model": "paper_ball_0", "pos": [90.0, 0, 6.0], "yaw": 20},
+  {"model": "paper_ball_1", "pos": [95.0, 0, 6.5], "yaw": 70},
+  {"model": "paper_ball_2", "pos": [90.6, 0, 11.3], "yaw": 140}
+ ],
+ "pickups": [
+  {"id": "b1", "model": "pickup_button_1", "pos": [80, 0, 34]},
+  {"id": "b2", "model": "pickup_button_1", "pos": [72, 0, 38]},
+  {"id": "b3", "model": "pickup_button_1", "pos": [64, 0, 40]},
+  {"id": "b4", "model": "pickup_button_1", "pos": [56, 0, 42]},
+  {"id": "b5", "model": "pickup_button_1", "pos": [48, 0, 42]},
+  {"id": "b6", "model": "pickup_button_1", "pos": [40, 0, 40]},
+  {"id": "b_quilt", "model": "pickup_button_5", "pos": [15.5, 13.1, 40]},
+  {"id": "b_gold_underbed", "model": "pickup_button_25", "pos": [7, 0, 8]},
+  {"id": "tape_bedside", "model": "pickup_tape", "pos": [36, 0, 30]},
+  {"id": "tape_underbed", "model": "pickup_tape", "pos": [20, 0, 20]}
+ ],
+ "checkpoints": [[85.5, 0, 23.5], [31.5, 0, 28.0]],
+ "objects": [
+  {"key": "obj_bed", "pos": [31.5, 1, 42], "r": 3.5},
+  {"key": "obj_desk", "pos": [82.0, 1, 26], "r": 3.0},
+  {"key": "obj_fan", "pos": [50.0, 1, 62.5], "r": 5.0},
+  {"key": "obj_ac", "pos": [32.0, 1, 114], "r": 5.0}
+ ]
+}

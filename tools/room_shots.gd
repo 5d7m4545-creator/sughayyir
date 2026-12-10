@@ -14,7 +14,7 @@ func _ready() -> void:
 	main.menus.clear()
 	var w: Hub = main.world
 	w.resume_from_save()
-	await _cam(w, Vector3(80, 0.05, 24), 0.9, -0.25); await shot("02_hero_near_bag")
+	await _cam(w, Vector3(87.5, 0.05, 25), 0.1, -0.18); await shot("02_hub_residents")
 	await _cam(w, Vector3(40, 0.05, 40), 0.9, -0.2); await shot("03_room_wide")
 	await _cam(w, Vector3(30.5, 0.05, 40), 1.4, -0.15); await shot("04_bed_side_throw")
 	await _cam(w, Vector3(15.5, 0.05, 30), -1.2, -0.05); await shot("05_under_bed")

@@ -72,6 +72,10 @@ func _process(dt: float) -> void:
 	if _manual_t < 0.0 and hv.length() > 2.5 and cine == "":
 		var want := atan2(-hv.x, -hv.z)
 		yaw = lerp_angle(yaw, want, (1.0 - exp(-0.6 * dt)))
+	# climbing: swing round to the open side of the wall so the hero is never behind it
+	if _manual_t < 0.0 and cine == "" and target.get("mode") == "climb":
+		var wn = target.get("wall_n")
+		if wn is Vector3 and wn.length() > 0.5: yaw = lerp_angle(yaw, atan2(wn.x, wn.z), 1.0 - exp(-2.5 * dt))
 	dist = lerp(dist, base_dist + s * 1.6, 1.0 - exp(-3.0 * dt))
 	_blend = move_toward(_blend, 1.0 if cine != "" else 0.0, dt * 1.4)
 	_place(dt)
@@ -90,6 +94,11 @@ func _place(dt: float) -> void:
 		if not space.intersect_shape(_q, 1).is_empty():
 			want = max(0.6, dist * float(i - 1) / steps)
 			break
+	# thin walls (the bag's plastic, paper) can slip between the sphere samples: a ray catches them
+	var rq := PhysicsRayQueryParameters3D.create(_focus, _focus + dir * dist, _q.collision_mask)
+	rq.hit_back_faces = true
+	var hit := space.intersect_ray(rq)
+	if not hit.is_empty(): want = minf(want, maxf(0.6, _focus.distance_to(hit.position) - 0.3))
 	_len = want if want < _len else lerp(_len, want, 1.0 - exp(-3.0 * dt))
 	var free_pos := _focus + dir * _len
 	var free_look := _focus

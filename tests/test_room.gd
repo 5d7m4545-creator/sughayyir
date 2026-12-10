@@ -8,6 +8,8 @@ func run() -> void:
 	_test_room_layout()
 	_test_constellation_reset_and_solve()
 	await _test_bed_zone_walkable()
+	_test_hub_layout_clear()
+	await _test_hub_pickups_and_crane()
 
 ## nothing floats, nothing overlaps (except the 'on' pairs), everything inside the room
 func _test_room_layout() -> void:
@@ -96,3 +98,44 @@ func _test_bed_zone_walkable() -> void:
 	h.s_move = Vector2.ZERO
 	t.check(h.global_position.y < 1.0 and absf(h.global_position.z - z0) > 2.0, "test_bed_zone_walkable: hero walks under the bed (moved %.1f)" % absf(h.global_position.z - z0))
 	h.queue_free(); room.queue_free()
+
+## hub residents / pickups never sit inside furniture (the bed only from under it or on the quilt)
+func _test_hub_layout_clear() -> void:
+	var L := RoomWorld._json(RoomWorld.LAYOUT_PATH); var H := RoomWorld._json(HubContent.LAYOUT_PATH)
+	var bad := []
+	var pts := []
+	for id in H.npcs: pts.append([id, RoomWorld.v3(H.npcs[id].pos)])
+	for p in H.pickups: pts.append([p.id, RoomWorld.v3(p.pos)])
+	for c in H.checkpoints: pts.append(["checkpoint", RoomWorld.v3(c)])
+	for pt in pts:
+		var q: Vector3 = pt[1] + Vector3.UP * 0.3
+		for id in L.items:
+			if id == "rug": continue
+			var a := RoomWorld.v3(L.items[id].min); var b := RoomWorld.v3(L.items[id].max)
+			if AABB(a, b - a).has_point(q):
+				if id == "bed" and (q.y < 8.0 or q.y > 12.5): continue   # under the bed / on the quilt
+				bad.append("%s in %s" % [pt[0], id])
+	t.check(bad.is_empty(), "test_hub_layout: residents and pickups are clear of furniture %s" % [bad])
+
+func _test_hub_pickups_and_crane() -> void:
+	Game.wipe_progress()
+	var room := RoomWorld.new(); t.add_child(room)
+	var h := PaperHero.new(); h.scripted = true; t.add_child(h); h.global_position = Vector3(87, 0.05, 21)
+	var hc := HubContent.new(); t.add_child(hc); hc.setup(room, h)
+	t.check(hc.npcs.size() == 3, "test_hub: Abu Hibr, Asira and the crane are placed (%d)" % hc.npcs.size())
+	await t.get_tree().physics_frame
+	h.global_position = Vector3(80, 0.05, 34)        # first button of the trail
+	for i in 10: await t.get_tree().physics_frame
+	t.check(int(Game.data.buttons) == 1, "test_hub: a small button adds 1 (%d)" % int(Game.data.buttons))
+	t.check("b1" in Game.data.picked, "test_hub: picked buttons are remembered")
+	h.hp_q = 6; h.global_position = Vector3(36, 0.05, 30)   # tape
+	for i in 10: await t.get_tree().physics_frame
+	t.check(h.hp_q == 8, "test_hub: tape heals half a heart (%d/12)" % h.hp_q)
+	h.global_position = Vector3(95.5, 0.05, 20.5)     # the crane
+	for i in 10: await t.get_tree().physics_frame
+	t.check(Game.data.gear.get("ball", false) and h.gear.get("ball", false), "test_hub: the crane teaches the rolling fold")
+	h.global_position = Vector3(85.5, 0.05, 23.5)     # sticky note
+	for i in 10: await t.get_tree().physics_frame
+	t.check(h.checkpoint_pos.distance_to(Vector3(85.5, 0.05, 23.5)) < 0.2, "test_hub: a sticky note sets the checkpoint")
+	hc.queue_free(); h.queue_free(); room.queue_free()
+	Game.wipe_progress()

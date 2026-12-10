@@ -106,7 +106,18 @@ func _place_item(id: String, it: Dictionary) -> void:
 		fan_blades = (load("res://assets/sughayyir/room_fan_blades.glb") as PackedScene).instantiate()
 		fan_blades.position = n.position; add_child(fan_blades); _rim(fan_blades)
 	if id in ["rug", "fan", "ac", "window"]: return     # nothing to stand on / out of reach
-	_trimesh(n)
+	var bodies := _trimesh(n)
+	if id == "trash_bag":
+		# the intro starts inside the bag: its crinkled plastic is climbable from both sides and drawn from inside
+		for sb in bodies:
+			sb.add_to_group("climbable")
+			for cs in sb.get_children(): if cs is CollisionShape3D: cs.shape.backface_collision = true
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			for si in mi.mesh.get_surface_count():
+				var m = mi.get_active_material(si)
+				if m is StandardMaterial3D: m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var glow := OmniLight3D.new(); glow.light_color = Color("ffc98a"); glow.light_energy = 0.9; glow.omni_range = 7.0
+		glow.position = n.position + Vector3(0, 5.0, 0); add_child(glow)   # night-light glow through the plastic
 
 func _rim(n: Node) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):

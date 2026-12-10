@@ -21,6 +21,7 @@ var touch: TouchPad
 var hearts: HeartsBar
 var size_box: Control
 var eye_rect: ColorRect
+var buttons_lbl: Label
 var _toast_t := 0.0
 var _sub_t := 0.0
 var _card_t := 0.0
@@ -40,6 +41,17 @@ func _ready() -> void:
 	hearts = HeartsBar.new(); hearts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	hearts.offset_left = -360; hearts.offset_right = -24; hearts.offset_top = 16; hearts.offset_bottom = 70
 	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(hearts); hearts.set_value(12, 12)
+	# buttons (currency) under the hearts: a drawn sewing button + the count
+	var bb := HBoxContainer.new(); bb.set_anchors_preset(Control.PRESET_TOP_RIGHT); bb.alignment = BoxContainer.ALIGNMENT_END   # (an RTL box would mirror its anchors to the left)
+	bb.offset_left = -220; bb.offset_right = -28; bb.offset_top = 72; bb.offset_bottom = 112; bb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bb)
+	var icon := Control.new(); icon.custom_minimum_size = Vector2(34, 34); icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.draw.connect(func():
+		var c := Vector2(17, 17)
+		icon.draw_circle(c, 16, Color("1b1424")); icon.draw_circle(c, 14, Color("e8b830")); icon.draw_circle(c, 10, Color("f6c945"))
+		for o in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]: icon.draw_circle(c + o, 2.2, Color("6b4a10")))
+	buttons_lbl = _label("0", 26); bb.add_child(buttons_lbl)
+	bb.add_child(icon)    # icon at the right edge, count to its left (reads right-to-left)
 	var hb := HBoxContainer.new(); hb.layout_direction = Control.LAYOUT_DIRECTION_RTL; box.add_child(hb)
 	size_lbl = _label("حجم", 22); hb.add_child(size_lbl)
 	size_bar = ProgressBar.new(); size_bar.min_value = 0.4; size_bar.max_value = 1.6; size_bar.show_percentage = false
@@ -98,6 +110,9 @@ func set_size(s: float) -> void:
 	var st := size_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	st.bg_color = Color("ff6b6b") if s < 0.6 else (Color("7cf5d9") if s >= 1.25 else Color("2fe0b8"))
 	size_lbl.text = "كبير" if s >= 1.25 else ("صغير" if s <= 0.7 else "حجم")
+
+func set_buttons(n: int) -> void:
+	buttons_lbl.text = str(n)
 
 func set_secrets(n: int, total: int) -> void:
 	secret_lbl.text = "📜 %d / %d" % [n, total]

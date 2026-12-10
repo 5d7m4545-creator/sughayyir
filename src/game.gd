@@ -20,7 +20,7 @@ var data := fresh_data()
 
 static func fresh_data() -> Dictionary:
 	return {"chapters_done": 0, "current": -1, "checkpoint": "", "secrets": [], "size": 1.0, "intro_seen": false,
-		"seen": [], "gear": {}, "buttons": 0, "hearts": 3}
+		"seen": [], "gear": {}, "buttons": 0, "hearts": 3, "picked": [], "hub_checkpoint": null}
 
 var _sfx_cache := {}
 var _players: Array[AudioStreamPlayer] = []
