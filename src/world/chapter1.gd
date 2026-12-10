@@ -315,6 +315,10 @@ func _process(dt: float) -> void:
 	player.dark = _dark
 
 func _update_play(dt: float) -> void:
+	# the room's bed model has a solid base: hide it while the slime is under the bed (the shell zones draw the underside)
+	if zones.has("room"):
+		var bv := zones.room.get_node_or_null("BedVisual") as Node3D
+		if bv: bv.visible = not (player.global_position.z < Ch1Zones.BED_Z0 - 0.5 and player.global_position.y < Ch1Zones.SLAT_Y)
 	# the bag: open a paper (interact)
 	var near := player.global_position.distance_to(bag_pos) < 8.5 and zones.has("room")
 	if near != _near_bag:
@@ -328,7 +332,7 @@ func _update_play(dt: float) -> void:
 		var bp := boss.global_position
 		var away := player.global_position - bp; away.y = 0
 		away = away.normalized() if away.length() > 0.1 else Vector3.BACK
-		rig.set_cine("chase", player.global_position + away * 5.0 + Vector3.UP * 7.0, player.global_position.lerp(bp + Vector3.UP * 1.6, 0.4))
+		rig.set_cine("chase", player.global_position + away * 3.4 + Vector3.UP * 3.6, player.global_position.lerp(bp + Vector3.UP * 1.8, 0.28) + Vector3.UP * 0.4)
 		hud.boss(true, "", boss.hp_frac())
 		_vac_cd = max(0.0, _vac_cd - dt)
 		if boss.phase == 3 and _vac_cd <= 0.0 and player.global_position.distance_to(_vac_switch) < 1.6 and player.is_on_floor():

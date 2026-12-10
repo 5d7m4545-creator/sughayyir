@@ -68,9 +68,8 @@ static func room() -> Node3D:
 	for x in [-44.0, 44.0]:
 		Build.box(st, Vector3(0.6, 2.5, 170), Vector3(x + (0.9 if x < 0 else -0.9), 1.25, -45), Build.mat(Color("f1e6d0"), 0.6), Vector3.ZERO, false)
 	# rug around the bag
-	Build.box(st, Vector3(30, 0.15, 26), Vector3(-4, 0.07, 4), Build.surf("carpet", Color("e85d75"), Color("b8405a"), 0.8), Vector3.ZERO, false)
-	for i in 6:
-		Build.box(dt, Vector3(30, 0.16, 0.6), Vector3(-4, 0.08, -7 + i * 4.4), Build.mat(Color("ffd166"), 0.9), Vector3.ZERO, false)
+	Build.fit(st, "rug_rectangle_stripes_A", Vector3(30, 0.3, 26), Vector3(-4, 0.15, 4), Vector3.ZERO, Vector3.ZERO, Color("ff5d73", 0.9))
+	Build.fit(st, "rug_oval_B", Vector3(22, 0.3, 16), Vector3(30, 0.15, 26), Vector3(0, 0.3, 0), Vector3.ZERO, Color("ffb703", 0.9))
 	# ── the trash bag (spawn) ──
 	var bag := Build.sphere(st, 5.0, Vector3(-8, 4.0, 2), Build.surf("plastic", Color("4a6272"), Color("34475a"), 1.5), Vector3(1.0, 0.9, 0.95), true)
 	bag.name = "Bag"
@@ -88,15 +87,18 @@ static func room() -> Node3D:
 	for i in 5:
 		Build.book(st, Vector3(10 + i * 2.4, 0, -2), Vector3(4.5, 1.0 * (i + 1), 3.2), cols[i % 5], R.randf_range(-0.1, 0.1))
 	marker(r, "drop", Vector3(19, 6.0, -2))
-	var toybox := Build.box(st, Vector3(8, 7, 7), Vector3(24, 3.5, 8), Build.surf("plastic", Color("ffbe0b"), Color("fb5607"), 0.6))
-	toybox.name = "ToyBox"
-	for i in 4:
-		Build.box(dt, Vector3(8.05, 0.6, 7.05), Vector3(24, 1.0 + i * 1.6, 8), Build.mat(cols[i], 0.4), Vector3.ZERO, false)
+	Build.fit(st, "cabinet_small", Vector3(8, 7, 7), Vector3(24, 3.5, 8), Vector3(0, -PI / 2, 0), Vector3.ZERO, Color("ffbe0b", 0.9)).name = "ToyBox"
+	Build.solid(st, Vector3(8, 7, 7), Vector3(24, 3.5, 8))
 	marker(r, "secret", Vector3(24, 7.2, 8), {"id": "c1_toybox"})
 	# desk (huge legs) and a chair
 	for p in [Vector3(30, 0, -10), Vector3(42, 0, -10), Vector3(30, 0, 14), Vector3(42, 0, 14)]:
-		Build.box(st, Vector3(2, 34, 2), p + Vector3(0, 17, 0), dark_wood())
-	Build.box(st, Vector3(16, 1.6, 30), Vector3(36, 34.8, 2), dark_wood())
+		Build.solid(st, Vector3(2, 34, 2), p + Vector3(0, 17, 0))
+	Build.solid(st, Vector3(16, 1.6, 30), Vector3(36, 34.8, 2))
+	Build.fit(st, "table_medium_long", Vector3(16, 35.6, 30), Vector3(36, 17.8, 2), Vector3(0, PI / 2, 0))
+	Build.place(dt, "book_set", Vector3(38, 35.6, -6), 9.0, -PI / 2)
+	Build.place(dt, "lamp_table", Vector3(38, 35.6, 9), 6.0, 0.0, Color(0, 0, 0, 0), false, Color("ffd6a5", 0.6))
+	Build.place(dt, "cactus_small_A", Vector3(33, 35.6, 12), 6.0)
+	Build.place(st, "chair_B", Vector3(26, 0, 4), 16.0, PI / 2, Color("ff7b54", 0.85), true)
 	# letter blocks, a ball, crayons, a toy car
 	var letters := ["ص", "غ", "ي", "ر"]
 	for i in 4:
@@ -112,8 +114,17 @@ static func room() -> Node3D:
 	for i in 5:
 		var q := QuadMesh.new(); q.size = Vector2(10, 7)
 		var mt := StandardMaterial3D.new(); mt.albedo_texture = Build.label_tex("poster%d" % i); mt.roughness = 0.9
-		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = mt; mi.position = Vector3(-30 + i * 15, 20 + (i % 2) * 6, 38.9); mi.rotation.y = PI
+		var pp := Vector3(-30 + i * 15, 20 + (i % 2) * 6, 38.9)
+		Build.fit(dt, "pictureframe_large_B", Vector3(12.2, 9.0, 1.0), pp + Vector3(0, 0, -0.4), Vector3(0, PI, 0))
+		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = mt; mi.position = pp + Vector3(0, 0, -1.0); mi.rotation.y = PI
 		dt.add_child(mi)
+	# more of the boy's room: shelf, dresser, armchair, floor lamp, pillows
+	Build.fit(dt, "shelf_B_large_decorated", Vector3(6, 9.8, 26), Vector3(-41.5, 24, -2), Vector3(0, PI / 2, 0))
+	Build.place(st, "cabinet_medium_decorated", Vector3(38, 0, -42), 10.0, -PI / 2, Color(0, 0, 0, 0), true)
+	Build.place(st, "armchair_pillows", Vector3(-31, 0, 26), 10.0, PI * 0.8, Color("8338ec", 0.8), true)
+	Build.place(dt, "lamp_standing", Vector3(-38, 0, -16), 9.0, 0.0, Color(0, 0, 0, 0), false, Color("ffd6a5", 0.7))
+	Build.place(dt, "pillow_A", Vector3(-18, 0, 27), 9.0, 0.4, Color("06d6a0", 0.8))
+	Build.place(dt, "pillow_B", Vector3(-12, 0, 30), 8.0, -0.3, Color("ff006e", 0.8))
 	# charger cable from the wall to the desk
 	Build.cable(dt, PackedVector3Array([Vector3(44, 3, -30), Vector3(40, 0.25, -28), Vector3(30, 0.25, -24), Vector3(31, 0.25, -12), Vector3(31, 20, -10.6)]), 0.22, Color("f8f9fa"))
 	Build.box(st, Vector3(0.4, 3, 2.4), Vector3(44.2, 3, -30), Build.mat(Color("f8f9fa"), 0.4))
@@ -138,12 +149,12 @@ static func _bed_outside(r: Node3D) -> void:
 	var st := r.get_node("Static"); var dt := r.get_node("Details")
 	var zc := (BED_Z0 + BED_Z1) / 2.0; var zl := BED_Z0 - BED_Z1
 	for p in [Vector3(-BED_X, 0, BED_Z0), Vector3(BED_X, 0, BED_Z0)]:
-		Build.cyl(st, 1.3, SLAT_Y + 1.0, p + Vector3(0, (SLAT_Y + 1.0) / 2, 0), dark_wood(), Vector3.ZERO, true, 12)
-	Build.box(st, Vector3(BED_X * 2 + 2, 2.2, 1.2), Vector3(0, SLAT_Y - 1.0, BED_Z0), dark_wood())   # front rail
-	Build.box(st, Vector3(BED_X * 2 + 3, 6, zl + 2), Vector3(0, SLAT_Y + 3.2, zc), Build.surf("fabric", Color("f7f3ea"), Color("e3dccb"), 0.5))  # mattress
-	var blanket := Build.surf("fabric", Color("ff7b54"), Color("e05a3a"), 0.4)
-	Build.box(st, Vector3(BED_X * 2 + 4, 1.2, zl + 3), Vector3(0, SLAT_Y + 6.6, zc), blanket, Vector3.ZERO, false)
-	Build.box(dt, Vector3(BED_X * 2 + 4.2, 4.0, 0.5), Vector3(0, SLAT_Y + 4.8, BED_Z0 + 0.6), blanket, Vector3.ZERO, false)  # blanket drape
+		var cs := CylinderShape3D.new(); cs.radius = 1.3; cs.height = SLAT_Y + 1.0
+		Build.body(st, cs, p + Vector3(0, (SLAT_Y + 1.0) / 2, 0))
+	Build.solid(st, Vector3(BED_X * 2 + 2, 2.2, 1.2), Vector3(0, SLAT_Y - 1.0, BED_Z0))   # front rail
+	Build.solid(st, Vector3(BED_X * 2 + 3, 6, zl + 2), Vector3(0, SLAT_Y + 3.2, zc))       # mattress
+	var bv := Node3D.new(); bv.name = "BedVisual"; r.add_child(bv)   # not merged: hidden while the slime is under the bed
+	Build.fit(bv, "bed_single_B", Vector3(BED_X * 2 + 6, SLAT_Y + 9.0, zl + 18), Vector3(0, (SLAT_Y + 9.0) / 2, zc - 6.0), Vector3.ZERO, Vector3.ZERO, Color("ff7b54", 0.9))
 	# skirt: fabric hanging to 1.0 m above the floor in front (crawl gap), to the floor on the sides
 	var skirt := Build.surf("fabric", Color("ffd6e0"), Color("f4acb7"), 1.2)
 	Build.box(st, Vector3(BED_X * 2, SLAT_Y - 2.0, 0.3), Vector3(0, 1.0 + (SLAT_Y - 2.0) / 2, BED_Z0 + 0.7), skirt)
@@ -212,7 +223,7 @@ static func u1() -> Node3D:
 	Build.brick(st, Vector3(14, 0, -44), Color("1982c4"), -0.3, 1.0)
 	for i in 4:
 		Build.pencil(dt, Vector3(R.randf_range(-16, 16), 0.3, R.randf_range(-45, -30)), Vector3(0, R.randf() * 3, 0), Color.from_hsv(R.randf(), 0.7, 0.95), 5.0, 0.3, false)
-	Build.cyl(dt, 0.9, 0.18, Vector3(3, 0.09, -30), Build.mat(Color("d4af37"), 0.3, 0.0, 0.9), Vector3.ZERO, false, 18)  # a coin
+	Build.fit(dt, "coin", Vector3(1.8, 0.25, 1.8), Vector3(-11, 0.125, -45), Vector3.ZERO, Vector3(PI / 2, 0, 0))  # a coin
 	crumple(dt, Vector3(-3, 0.6, -44), 0.8, Color("ffffff"))
 	# secret: on top of the shoebox (stick to its wall and climb)
 	marker(r, "secret", Vector3(-15, 7.3, -40), {"id": "c1_shoebox"})
@@ -260,7 +271,8 @@ static func u2() -> Node3D:
 	marker(r, "mite", Vector3(9, 1.8, -63))
 	drops(r, Vector3(9, 1.6, -63.5), 3, 1.2)
 	# the high ledge the catapult reaches (box tower), leading into the climb (u3)
-	Build.box(st, Vector3(6, 4.6, 5), Vector3(-1, 2.3, -63.5), Build.surf("cardboard", Color("8ecae6"), Color("219ebc"), 1.5))
+	Build.fit(st, "cabinet_small", Vector3(6, 4.6, 5), Vector3(-1, 2.3, -63.5), Vector3(0, PI / 2, 0), Vector3.ZERO, Color("219ebc", 0.9))
+	Build.solid(st, Vector3(6, 4.6, 5), Vector3(-1, 2.3, -63.5))
 	marker(r, "drop", Vector3(-1, 4.9, -63.5))
 	marker(r, "hint_catapult", Vector3(4, 1.6, -63))
 	# hair spiders hanging from the slats over the rail
@@ -281,9 +293,12 @@ static func u3() -> Node3D:
 	Build.box(st, Vector3(BED_X * 2, 0.6, z0 - z1), Vector3(0, -0.6, (z0 + z1) / 2), dust, Vector3.ZERO, true)
 	marker(r, "kill", Vector3(0, 0.2, (z0 + z1) / 2), {"box": Vector3(40, 0.6, z0 - z1)})
 	# two giant upright books form a shaft: wall-stick + wall-jump up (side view, plane x=0)
-	Build.box(st, Vector3(6, 10.5, 1.6), Vector3(0, 5.25, -66.8), Build.surf("cardboard", Color("ffca3a"), Color("e0a800"), 1.0))
-	Build.box(st, Vector3(6, 8.6, 1.6), Vector3(0, 4.3 + 0.0, -71.2), Build.surf("cardboard", Color("1982c4"), Color("0f5e8f"), 1.0))
-	Build.box(st, Vector3(6, 4.6, 3.2), Vector3(0, 2.3, -69.0), Build.mat(Color("6a4c93")), Vector3.ZERO, true)  # shaft floor
+	Build.fit(st, "book_single", Vector3(6, 10.5, 1.6), Vector3(0, 5.25, -66.8), Vector3.ZERO, Vector3(0, PI / 2, 0), Color("ffca3a", 0.9))
+	Build.solid(st, Vector3(6, 10.5, 1.6), Vector3(0, 5.25, -66.8))
+	Build.fit(st, "book_single", Vector3(6, 8.6, 1.6), Vector3(0, 4.3, -71.2), Vector3.ZERO, Vector3(0, PI / 2, 0), Color("1982c4", 0.9))
+	Build.solid(st, Vector3(6, 8.6, 1.6), Vector3(0, 4.3, -71.2))
+	Build.fit(st, "book_set", Vector3(6, 4.6, 3.2), Vector3(0, 2.3, -69.0), Vector3(0, PI / 2, 0))  # shaft floor
+	Build.solid(st, Vector3(6, 4.6, 3.2), Vector3(0, 2.3, -69.0))
 	Build.box(st, Vector3(3, 0.3, 1.2), Vector3(0, 7.0, -68.0), Build.mat(Color("ff595e"), 0.4))  # small ledge (eraser)
 	marker(r, "side", Vector3(0, 7.5, -68.5), {"box": Vector3(6, 7, 6), "normal": Vector3.RIGHT})
 	marker(r, "checkpoint", Vector3(0, 4.6, -69), {"id": "u3_climb"})
@@ -296,8 +311,9 @@ static func u3() -> Node3D:
 	marker(r, "checkpoint", Vector3(0, BEAM_Y, -70.5), {"id": "u3_beam"})
 	marker(r, "event", Vector3(0, BEAM_Y + 1, -73), {"event": "chase", "box": Vector3(3, 3, 1.5)})
 	# obstacles along the beam: a sock to jump, gaps, drops
-	Build.box(st, Vector3(1.9, 0.9, 1.0), Vector3(0, BEAM_Y + 0.45, -78), Build.surf("fabric", Color("ef476f"), Color("ffffff"), 3.0))
-	Build.box(st, Vector3(1.9, 0.9, 1.0), Vector3(0, BEAM_Y + 0.45, -86), Build.surf("fabric", Color("06d6a0"), Color("ffffff"), 3.0))
+	for o in [[-78.0, Color("ef476f")], [-86.0, Color("06d6a0")]]:  # pillows lying on the beam
+		Build.fit(st, "pillow_B", Vector3(1.9, 0.9, 1.0), Vector3(0, BEAM_Y + 0.45, o[0]), Vector3(0, PI / 2, 0), Vector3.ZERO, Color(o[1], 0.9))
+		Build.solid(st, Vector3(1.9, 0.9, 1.0), Vector3(0, BEAM_Y + 0.45, o[0]))
 	drop_line(r, Vector3(0, BEAM_Y, -75), Vector3(0, BEAM_Y, -92), 7)
 	marker(r, "secret", Vector3(0, SLAT_Y - 1.2, -84), {"id": "c1_beam"})   # stick to the slats above the beam
 	marker(r, "load", Vector3(0, BEAM_Y, -76), {"zones": "u4,-u1", "box": Vector3(6, 6, 4)})
@@ -321,15 +337,24 @@ static func u4() -> Node3D:
 		var c := Color.from_hsv(R.randf(), 0.6, 0.9)
 		match i % 4:
 			0: Build.book(st, p, Vector3(5, h * 0.5, 4), c, a)
-			1: Build.box(st, Vector3(4, h, 4), p + Vector3(0, h / 2, 0), Build.surf("cardboard", c, c.darkened(0.3), 1.0), Vector3(0, a, 0))
-			2: Build.cyl(st, 2.2, h, p + Vector3(0, h / 2, 0), Build.surf("plastic", c, Color.WHITE, 1.0), Vector3.ZERO, true, 14)
+			1:
+				Build.fit(st, "cabinet_small", Vector3(4, h, 4), p + Vector3(0, h / 2, 0), Vector3(0, a, 0), Vector3.ZERO, Color(c, 0.85))
+				Build.solid(st, Vector3(4, h, 4), p + Vector3(0, h / 2, 0), Vector3(0, a, 0))
+			2:
+				Build.fit(st, "book_set", Vector3(4.4, h, 4.4), p + Vector3(0, h / 2, 0), Vector3(0, a, 0), Vector3.ZERO, Color(c, 0.6))
+				var cs := CylinderShape3D.new(); cs.radius = 2.2; cs.height = h
+				Build.body(st, cs, p + Vector3(0, h / 2, 0))
 			3: Build.brick(st, p, c, a, 1.6)
 	# the junk pile (phase 2) at the back
+	var junk := ["pillow_A", "book_set", "pillow_B", "pictureframe_standing_A", "chair_stool", "book_single", "pictureframe_small_C"]
 	for i in 7:
-		Build.box(st, Vector3(R.randf_range(2, 4), R.randf_range(0.8, 1.6), R.randf_range(2, 4)), ARENA + Vector3(R.randf_range(-3, 3), 0.4 + i * 0.25, -6.5 + R.randf_range(-1.5, 1.5)), Build.mat(Color.from_hsv(R.randf(), 0.5, 0.8)), Vector3(0, R.randf() * 3, 0), false)
+		var jsz := Vector3(R.randf_range(2, 4), R.randf_range(0.8, 1.6), R.randf_range(2, 4))
+		Build.fit(st, junk[i], jsz, ARENA + Vector3(R.randf_range(-3, 3), 0.4 + i * 0.25, -6.5 + R.randf_range(-1.5, 1.5)), Vector3(0, R.randf() * 3, 0), Vector3.ZERO, Color(Color.from_hsv(R.randf(), 0.7, 0.95), 0.8))
 	# cover blocks (hide behind them during the inhale)
 	for p in [Vector3(-4, 0, 1), Vector3(4.5, 0, 0), Vector3(0, 0, 4.5)]:
-		Build.box(st, Vector3(2.6, 2.6, 2.6), ARENA + p + Vector3(0, 1.3, 0), Build.surf("plastic", Color("ffbe0b"), Color("fb5607"), 1.0), Vector3(0, R.randf(), 0))
+		var cr := Vector3(0, R.randf(), 0)
+		Build.fit(st, "cabinet_small", Vector3(2.6, 2.6, 2.6), ARENA + p + Vector3(0, 1.3, 0), cr, Vector3.ZERO, Color("ffbe0b", 0.9))
+		Build.solid(st, Vector3(2.6, 2.6, 2.6), ARENA + p + Vector3(0, 1.3, 0), cr)
 	# the toy vacuum cleaner (phase 3)
 	var vac := Node3D.new(); vac.name = "Vacuum"; vac.position = ARENA + Vector3(-8, 0, 4); vac.rotation.y = -0.9; st.add_child(vac)
 	Build.box(vac, Vector3(3, 2.6, 4.5), Vector3(0, 1.3, 0), Build.surf("plastic", Color("ff006e"), Color("ffffff"), 1.0))

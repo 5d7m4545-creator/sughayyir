@@ -4,8 +4,25 @@
 |---|---|---|
 | محرك Godot 4 | godotengine.org | MIT |
 | خط Noto Kufi Arabic (Regular/Bold) | Google Noto Fonts (حزمة fonts-noto-core) | SIL Open Font License 1.1 |
-| كل المجسمات (الغرفة، السرير، الوحوش، البوس، السلايم) | مصنوعة بالكود داخل المشروع (`src/world`, `src/enemies`, `src/slime`) | جزء من المشروع |
+| الأثاث (سرير، كتب، خزائن، مكتب، سجاد…) | KayKit Furniture Bits + Kenney Starter Kit (انظر تحت) | CC0 |
+| العناصر الباقية مؤقتاً بالكود (السلايم، الوحوش، البوس، الكيس، الأقلام، الشراب…) | `src/world`, `src/enemies`, `src/slime` — تنتظر الحزم (انظر ASSETS.md) | جزء من المشروع |
 | الخامات (خشب، قماش، ورق، كرتون، سجاد، بلاستيك) | شيدر إجرائي `src/world/surface.gdshader` | جزء من المشروع |
 | المؤثرات الصوتية والموسيقى | مولّدة بالكود وقت التشغيل (`src/game.gd`) | جزء من المشروع |
 
-ما استُخدمت مجسمات Kenney ولا Quaternius ولا KayKit في هذي المرحلة. وما استُخدمت إضافات Phantom Camera ولا Beehave (السبب في README).
+ما استُخدمت إضافات Phantom Camera ولا Beehave (السبب في README).
+
+
+## حزم المجسمات (CC0)
+- **KayKit – Furniture Bits 1.0** — Kay Lousberg (www.kaylousberg.com) — CC0 1.0. المصدر: github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 . مجهزة بـ tools/blender/prep_furniture.py إلى assets/kaykit_furniture/.
+- **Kenney – Starter Kit 3D Platformer** (brick, coin, flag) — Kenney (www.kenney.nl) — المجسمات CC0، والكود MIT. المصدر: github.com/KenneyNL/Starter-Kit-3D-Platformer . في assets/kenney_starter/.
+- **Quaternius – Ultimate Monsters** (CC0) — مطلوبة، لم تُنزّل بعد (Google Drive رفض التنزيل: تجاوز الحصة).
+- **Kenney – Furniture Kit** (CC0) — مطلوبة، لم تُنزّل بعد (kenney.nl يرفض التنزيل الآلي).
+
+## مستودعات مرجعية
+- **GDQuest – godot-4-3d-third-person-controller** — الكود MIT، والأصول CC-BY 4.0 © GDQuest. مرجع للتحكم والكاميرا والتصويب (لم يُنسخ منه كود أو أصول بعد).
+- **GDQuest – godot-4-juicy-attack** — الكود MIT، والأصول CC-BY 4.0 © GDQuest. مرجع لإحساس الضربات (hit-stop، اهتزاز، وميض) — سيُستخدم مع الوحوش الجديدة.
+- **selgesel – godot4-third-person-controller** — MIT © 2021 Selgesel. مرجع لتحكم اللمس.
+- **KenneyNL – Starter-Kit-3D-Platformer** — الكود MIT © 2023 Kenney، المجسمات CC0. مرجع للقفز والمنصات، ومنه مجسمات الطوب والعملة والعلم.
+
+## أدوات
+- **Blender 5.3.1** (وحدة بايثون bpy، GPL) — استُخدم كأداة لتجهيز الأصول فقط؛ لا شيء منه داخل اللعبة.

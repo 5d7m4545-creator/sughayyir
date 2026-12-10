@@ -59,8 +59,12 @@ func _ready() -> void:
 	boss_bar.add_theme_stylebox_override("fill", bf); boss_bar.add_theme_stylebox_override("background", bg)
 	boss_box.add_child(boss_bar)
 	# texts
-	toast_lbl = _center_label(30, 0.2); sub_lbl = _center_label(28, 0.78); hint_lbl = _center_label(24, 0.66)
+	# texts stay in bands at the top/bottom edges so they never cover the play area (CLAUDE.md)
+	toast_lbl = _center_label(28, 0.2); sub_lbl = _center_label(24, 0.94); hint_lbl = _center_label(21, 0.075)
 	hint_lbl.add_theme_color_override("font_color", Color("ffe08a"))
+	hint_lbl.offset_left = 380; hint_lbl.offset_right = -380; hint_lbl.offset_top = -30; hint_lbl.offset_bottom = 30
+	sub_lbl.offset_left = 330; sub_lbl.offset_right = -400; sub_lbl.offset_top = -34; sub_lbl.offset_bottom = 34
+	toast_lbl.offset_left = 330; toast_lbl.offset_right = -330
 	card = _center_label(64, 0.36); card_sub = _center_label(30, 0.47)
 	fade_rect = ColorRect.new(); fade_rect.color = Color(0, 0, 0, 0); fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade_rect)
@@ -103,6 +107,8 @@ func title_card(t: String, sub := "", time := 3.0) -> void:
 
 func boss(show: bool, name := "", frac := 1.0) -> void:
 	boss_box.visible = show
+	var hy := 0.185 if show else 0.075   # keep the hint clear of the boss name/bar
+	hint_lbl.anchor_top = hy; hint_lbl.anchor_bottom = hy
 	if name != "": boss_name.text = name
 	boss_bar.value = frac * 100.0
 

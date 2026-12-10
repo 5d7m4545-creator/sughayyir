@@ -101,16 +101,14 @@ static func pencil(parent: Node, pos: Vector3, rot: Vector3, col: Color, length 
 
 static func book(parent: Node, pos: Vector3, size: Vector3, col: Color, rot_y := 0.0, collide := true) -> Node3D:
 	var n := Node3D.new(); n.position = pos; n.rotation.y = rot_y; parent.add_child(n)
-	box(n, Vector3(size.x, size.y, size.z), Vector3(0, size.y / 2, 0), mat(col, 0.7), Vector3.ZERO, collide)
-	box(n, Vector3(size.x * 0.96, size.y * 0.84, size.z * 1.004), Vector3(size.x * 0.03, size.y / 2, 0), mat(Color("f6efdc"), 0.9), Vector3.ZERO, false)
-	box(n, Vector3(size.x * 0.12, size.y * 0.9, size.z * 1.01), Vector3(-size.x * 0.3, size.y / 2, 0), mat(col.lightened(0.35), 0.6), Vector3.ZERO, false)
+	fit(n, "book_single", size, Vector3(0, size.y / 2, 0), Vector3.ZERO, Vector3(0, 0, PI / 2), Color(col, 0.85))
+	if collide: solid(n, size, Vector3(0, size.y / 2, 0))
 	return n
 
 static func brick(parent: Node, pos: Vector3, col: Color, rot_y := 0.0, s := 1.0, collide := true) -> Node3D:
 	var n := Node3D.new(); n.position = pos; n.rotation.y = rot_y; parent.add_child(n)
-	box(n, Vector3(2.0, 1.2, 1.0) * s, Vector3(0, 0.6 * s, 0), mat(col, 0.35), Vector3.ZERO, collide)
-	for i in 4:
-		cyl(n, 0.3 * s, 0.25 * s, Vector3((-0.75 + (i % 2) * 1.5) * s * 0.66 + 0.0, 1.32 * s, (-0.25 + (i / 2) * 0.5) * s), mat(col, 0.35), Vector3.ZERO, false, 12)
+	fit(n, "brick", Vector3(2.0, 1.45, 1.0) * s, Vector3(0, 0.725 * s, 0), Vector3.ZERO, Vector3.ZERO, Color(col, 0.9))
+	if collide: solid(n, Vector3(2.0, 1.2, 1.0) * s, Vector3(0, 0.6 * s, 0))
 	return n
 
 static func sock(parent: Node, pos: Vector3, col: Color, rot_y := 0.0, collide := true) -> Node3D:
@@ -226,3 +224,62 @@ static func _static_chain(n: Node, root: Node) -> bool:
 		if p.get_script() != null or p.has_meta("anim") or p.name == "Hand": return false
 		p = p.get_parent()
 	return true
+
+# ───────────────────────── imported models (assets/) ─────────────────────────
+const MODEL_DIRS := ["res://assets/kaykit_furniture/", "res://assets/kenney_starter/"]
+static var _models := {}
+
+## Mesh + its transform inside the imported GLB (cached).
+static func model(name: String) -> Array:
+	if _models.has(name): return _models[name]
+	for d in MODEL_DIRS:
+		var path: String = d + name + ".glb"
+		if ResourceLoader.exists(path):
+			var inst: Node = (load(path) as PackedScene).instantiate()
+			var mi: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
+			var res := [mi.mesh, rel_xf(mi, inst)]
+			inst.free()
+			_models[name] = res
+			return res
+	push_error("model not found: " + name)
+	return [BoxMesh.new(), Transform3D()]
+
+static func asset_mat(tint := Color(0, 0, 0, 0), glow := Color(0, 0, 0, 0)) -> ShaderMaterial:
+	var key := "asset|%s|%s" % [tint.to_html(), glow.to_html()]
+	if _mats.has(key): return _mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = shader("res://src/world/asset.gdshader")
+	m.set_shader_parameter("tint", tint); m.set_shader_parameter("glow", glow)
+	_mats[key] = m
+	return m
+
+## Places model `name` so that its bounds fill the box (size, center, rot) — the same box the
+## gameplay collision uses, so visuals and collision match. `pre` rotates the model first (e.g. lay a book flat).
+static func fit(parent: Node, name: String, size: Vector3, center: Vector3, rot := Vector3.ZERO, pre := Vector3.ZERO, tint := Color(0, 0, 0, 0), glow := Color(0, 0, 0, 0)) -> MeshInstance3D:
+	var md := model(name)
+	var mesh: Mesh = md[0]; var mxf: Transform3D = md[1]
+	var pre_b := Basis.from_euler(pre)
+	var a := Transform3D(pre_b) * mxf * mesh.get_aabb()
+	var s := Vector3(size.x / maxf(a.size.x, 0.001), size.y / maxf(a.size.y, 0.001), size.z / maxf(a.size.z, 0.001))
+	var b := Basis.from_euler(rot) * Basis.from_scale(s) * pre_b
+	var t0 := Transform3D(b, Vector3.ZERO) * mxf
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = asset_mat(tint, glow)
+	mi.transform = Transform3D(t0.basis, center - t0 * mesh.get_aabb().get_center())
+	parent.add_child(mi)
+	return mi
+
+## Places a model with a uniform scale, standing on `pos` (bottom center), rotated around Y.
+static func place(parent: Node, name: String, pos: Vector3, scl: float, rot_y := 0.0, tint := Color(0, 0, 0, 0), collide := false, glow := Color(0, 0, 0, 0)) -> MeshInstance3D:
+	var md := model(name)
+	var a: AABB = (md[1] as Transform3D) * (md[0] as Mesh).get_aabb()
+	var mi := fit(parent, name, Vector3(a.size.x, a.size.y, a.size.z) * scl, pos + Vector3(0, a.size.y * scl / 2.0, 0), Vector3(0, rot_y, 0), Vector3.ZERO, tint, glow)
+	if collide:
+		solid(parent, Vector3(a.size.x, a.size.y, a.size.z) * scl, pos + Vector3(0, a.size.y * scl / 2.0, 0), Vector3(0, rot_y, 0))
+	return mi
+
+## Invisible collision box (gameplay geometry whose visual is an imported model).
+static func solid(parent: Node, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> StaticBody3D:
+	var s := BoxShape3D.new(); s.size = size
+	return body(parent, s, pos, rot)
