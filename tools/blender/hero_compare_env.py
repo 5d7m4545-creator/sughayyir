@@ -72,4 +72,4 @@ sc.render.resolution_x, sc.render.resolution_y = ((700, 700) if FAST else (1400,
 sc.view_settings.view_transform = 'Standard'
 try: sc.view_settings.look = 'Medium High Contrast'
 except Exception: pass
-sc.view_settings.exposure = -0.7
+sc.view_settings.exposure = -1.25

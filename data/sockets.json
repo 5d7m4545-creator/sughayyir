@@ -1,54 +1,54 @@
 {
- "_doc": "Model-space socket transforms (glTF/Godot Y-up, hero faces +Z). Godot: BoneAttachment3D on `bone`, child offset = bone_global_rest.affine_inverse() * socket. Gear local +Y = along/up, +Z = forward.",
+ "_doc": "Model-space socket transforms (glTF/Godot Y-up, hero faces +Z). A gear GLB placed at a socket (identity offset) sits exactly as in docs/art/hero_gear.png, verified with zero BVH overlap. Godot: BoneAttachment3D on `bone`, child offset = bone_global_rest.affine_inverse() * socket.",
  "sockets": {
   "hand_R_grip": {
    "bone": "arm_R_hand",
    "position": [
-    -0.4172,
-    0.6131,
-    0.0747
+    -0.2787,
+    0.5371,
+    0.1019
    ],
    "quaternion_xyzw": [
-    0.16595,
-    -0.9765,
-    -0.13559,
-    0.02304
+    -0.06422,
+    -0.04059,
+    0.53271,
+    0.84288
    ]
   },
   "hand_L_grip": {
    "bone": "arm_L_hand",
    "position": [
-    0.4472,
-    0.6131,
-    0.0947
+    0.4535,
+    0.5654,
+    0.1551
    ],
    "quaternion_xyzw": [
-    0.64808,
-    0.18488,
-    -0.16646,
-    0.71979
+    0.84364,
+    0.22784,
+    0.04104,
+    0.48444
    ]
   },
   "head_top": {
    "bone": "body_up",
    "position": [
     0.01,
-    1.2408,
+    1.2919,
     0.0
    ],
    "quaternion_xyzw": [
-    -0.03989,
-    -0.99876,
-    0.02984,
-    0.00119
+    0.0,
+    0.0,
+    0.0,
+    1.0
    ]
   },
   "back_slot_A": {
    "bone": "body_low",
    "position": [
-    0.0,
-    0.8218,
-    -0.2524
+    -0.1147,
+    0.658,
+    -0.2944
    ],
    "quaternion_xyzw": [
     0.0,
@@ -62,12 +62,12 @@
    "position": [
     0.0,
     0.7361,
-    -0.2862
+    -0.4082
    ],
    "quaternion_xyzw": [
     0.0,
-    0.74805,
-    -0.66365,
+    -0.70711,
+    0.70711,
     0.0
    ]
   },
@@ -75,28 +75,28 @@
    "bone": "leg_L_foot",
    "position": [
     0.13,
-    0.0,
+    -0.0,
     0.02
    ],
    "quaternion_xyzw": [
     0.0,
-    1.0,
     0.0,
-    0.0
+    0.0,
+    1.0
    ]
   },
   "foot_R": {
    "bone": "leg_R_foot",
    "position": [
     -0.13,
-    0.0,
+    -0.0,
     0.02
    ],
    "quaternion_xyzw": [
     0.0,
-    1.0,
     0.0,
-    0.0
+    0.0,
+    1.0
    ]
   },
   "chest_write": {
