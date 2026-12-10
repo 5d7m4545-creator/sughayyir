@@ -4,6 +4,9 @@
 |---|---|---|
 | محرك Godot 4 | godotengine.org | MIT |
 | خط Noto Kufi Arabic (Regular/Bold) | Google Noto Fonts (حزمة fonts-noto-core) | SIL Open Font License 1.1 |
+| خط Aref Ruqaa (كتابة ماجد على ظهر صُغير) | github.com/google/fonts (ofl/arefruqaa) | SIL Open Font License 1.1 |
+| خط Lalezar (عناوين) | github.com/google/fonts (ofl/lalezar) | SIL Open Font License 1.1 |
+| البطل الورقي صُغير وعتاده، والسرير ولزّوق وأشياء تحت السرير (assets/sughayyir/) | مصنوعة في Blender بسكربتات tools/blender/hero_paper.py و bed_game.py | جزء من المشروع |
 | الأثاث (سرير، كتب، خزائن، مكتب، سجاد…) | KayKit Furniture Bits + Kenney Starter Kit (انظر تحت) | CC0 |
 | العناصر الباقية مؤقتاً بالكود (السلايم، الوحوش، البوس، الكيس، الأقلام، الشراب…) | `src/world`, `src/enemies`, `src/slime` — تنتظر الحزم (انظر ASSETS.md) | جزء من المشروع |
 | الخامات (خشب، قماش، ورق، كرتون، سجاد، بلاستيك) | شيدر إجرائي `src/world/surface.gdshader` | جزء من المشروع |

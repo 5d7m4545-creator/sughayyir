@@ -1,0 +1,43 @@
+{
+ "bones": [
+  "root",
+  "hips",
+  "body_low",
+  "body_up",
+  "lid_R",
+  "lid_L",
+  "mouth",
+  "arm_R_upper",
+  "arm_R_fore",
+  "arm_R_hand",
+  "arm_R_jig1",
+  "arm_R_jig2",
+  "leg_R_thigh",
+  "leg_R_shin",
+  "leg_R_foot",
+  "leg_R_jig1",
+  "leg_R_jig2",
+  "arm_L_upper",
+  "arm_L_fore",
+  "arm_L_hand",
+  "arm_L_jig1",
+  "arm_L_jig2",
+  "leg_L_thigh",
+  "leg_L_shin",
+  "leg_L_foot",
+  "leg_L_jig1",
+  "leg_L_jig2"
+ ],
+ "lid_axis_local": {
+  "R": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "L": [
+   -1.0,
+   0.0,
+   -0.0
+  ]
+ }
+}

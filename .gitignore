@@ -6,3 +6,6 @@ build/
 export_credentials.cfg
 /android/
 __pycache__/
+tools/blender/*.blend
+tools/blender/*.blend1
+tools/blender/_kid_drawing.png
