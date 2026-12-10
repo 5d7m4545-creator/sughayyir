@@ -187,7 +187,7 @@ def m_lamp_standing(name):
     parts.append(lathe("foot", [(0, 0), (0.36, 0), (0.37, 0.03), (0.3, 0.07), (0.08, 0.1), (0, 0.1)], metal("brass", 0.3), segs=48))
     parts.append(lathe("pole", [(0, 0.08), (0.03, 0.08), (0.028, 1.9), (0.04, 1.92), (0, 1.94)], metal("brass", 0.25), segs=24))
     for z in (0.6, 1.2): parts.append(lathe("ring", [(0, z - 0.02), (0.045, z - 0.02), (0.05, z), (0.045, z + 0.02), (0, z + 0.02)], metal("brass"), segs=24))
-    sh = lathe("shade", [(0.48, 1.6), (0.46, 1.62), (0.28, 2.15), (0.26, 2.17)], glow_shade("cream", "#ffb35c", 6), segs=96, cap=False,
+    sh = lathe("shade", [(0.48, 1.6), (0.46, 1.62), (0.28, 2.15), (0.26, 2.17)], glow_shade("cream", "#ffb35c", 2.5), segs=96, cap=False,
                radial=lambda t, z: 1.0 + 0.04 * abs(math.sin(22 * t)))
     mod(sh, 'SOLIDIFY', thickness=0.012); parts.append(sh)
     l = bpy.data.lights.new("bulb", 'POINT'); l.energy = 70; l.color = (1.0, 0.72, 0.4)
@@ -222,13 +222,12 @@ def m_armchair(name, body="teal", pillows=False, wide=False):
     parts.append(rbox("base", (W, D, 0.32), (0, 0, 0.28), fab, r=0.09, segs=5))
     for sx in (-1, 1):
         parts.append(rbox("arm", (0.24, D + 0.02, 0.62), (sx * (W / 2 - 0.12), 0, 0.5), fab, r=0.11, segs=6))
-        parts.append(pillow("armtop", 0.28, D + 0.04, 0.12, fab, (sx * (W / 2 - 0.12), 0, 0.8), p=4, wrinkle=0.006, bulge=0.0, pipe_mat=pipe_m))
     parts.append(rbox("back", (W - 0.04, 0.26, 0.78), (0, D / 2 - 0.13, 0.66), fab, r=0.11, segs=6))
     n = 2 if wide else 1; cw = (W - 0.5) / n
     for k in range(n):
         x = -W / 2 + 0.25 + cw * (k + 0.5)
         parts.append(pillow("seat", cw - 0.02, D - 0.3, 0.2, fab, (x, -0.1, 0.53), p=6, wrinkle=0.01, seed=k, bulge=0.02, pipe_mat=pipe_m))
-        parts.append(pillow("backcush", cw - 0.04, 0.6, 0.22, fab, (x, D / 2 - 0.32, 0.92), p=4, wrinkle=0.012, seed=k + 5, rot=(math.radians(-78), 0, 0), pipe_mat=pipe_m))
+        parts.append(pillow("backcush", cw - 0.04, 0.6, 0.36, fab, (x, D / 2 - 0.38, 0.88), p=2.8, wrinkle=0.015, seed=k + 5, rot=(math.radians(-72), 0, 0), pipe_mat=pipe_m))
         for bx in (-0.15, 0.15):   # tufted buttons
             for bz in (0.82, 1.02):
                 parts.append(lathe("button", [(0, 0), (0.025, 0), (0.028, 0.012), (0, 0.022)], fabric(body, 120), segs=16, center=(x + bx * cw / 0.65, D / 2 - 0.44, bz), rot=(math.pi / 2, 0, 0)))
@@ -247,11 +246,13 @@ def m_frame(name, w, h, art_kind, seed, stand=False, col="honey"):
     parts = []; t = 0.09; dep = 0.07
     fw = wood(col, "X")
     parts.append(rbox("top", (w, dep, t), (0, 0, h - t / 2), fw, r=0.025)); parts.append(rbox("bot", (w, dep, t), (0, 0, t / 2), fw, r=0.025))
-    parts.append(rbox("l", (t, dep, h), (-w / 2 + t / 2, 0, h / 2), wood(col, "Z"), r=0.025)); parts.append(rbox("r", (t, dep, h), (w / 2 - t / 2, 0, h / 2), wood(col, "Z"), r=0.025))
-    parts.append(rbox("lip", (w - 2 * t + 0.04, dep * 0.5, h - 2 * t + 0.04), (0, 0.01, h / 2), metal("brass", 0.35), r=0.01))
+    parts.append(rbox("l", (t, dep, h - 2 * t + 0.002), (-w / 2 + t / 2, 0, h / 2), wood(col, "Z"), r=0.02)); parts.append(rbox("r", (t, dep, h - 2 * t + 0.002), (w / 2 - t / 2, 0, h / 2), wood(col, "Z"), r=0.02))
+    for (sx, sz, px, pz) in ((w - 2 * t + 0.03, 0.02, 0, h - t - 0.005), (w - 2 * t + 0.03, 0.02, 0, t + 0.005), (0.02, h - 2 * t, -w / 2 + t + 0.005, h / 2), (0.02, h - 2 * t, w / 2 - t - 0.005, h / 2)):
+        parts.append(rbox("lip", (sx, dep * 0.6, sz), (px, -0.012, pz), metal("brass", 0.3), r=0.008))
+    parts.append(rbox("back", (w - 0.04, 0.02, h - 0.04), (0, dep / 2, h / 2), wood("walnut", "X"), r=0.005))
     img = kid_drawing(art_kind, seed)
-    parts.append(uv_plane("art", w - 2 * t, h - 2 * t, image_mat(img, f"art{seed}", 0.7), (0, 0.0, h / 2), rot=(math.pi / 2, 0, 0)))
-    parts.append(uv_plane("glass", w - 2 * t, h - 2 * t, glass(), (0, -0.018, h / 2), rot=(math.pi / 2, 0, 0)))
+    parts.append(uv_plane("art", w - 2 * t + 0.01, h - 2 * t + 0.01, image_mat(img, f"art{seed}", 0.7), (0, 0.012, h / 2), rot=(math.pi / 2, 0, 0)))
+    parts.append(uv_plane("glass", w - 2 * t, h - 2 * t, glass(), (0, -0.006, h / 2), rot=(math.pi / 2, 0, 0)))
     if stand:
         parts.append(rbox("stand", (0.08, 0.04, h * 0.7), (0, 0.22, h * 0.33), fw, r=0.015, rot=(math.radians(-22), 0, 0)))
     return parts
@@ -261,14 +262,11 @@ def m_rug_oval(name, cols):
     parts = []
     for k in range(9):
         rx, ry = 0.3 + k * 0.1, 0.15 + k * 0.1
-        pts = [Vector((math.cos(a) * rx * 1.6, math.sin(a) * ry * 1.6, 0.035)) for a in [i * 2 * math.pi / 96 for i in range(96)]]
-        ob = pipe(f"coil{k}", pts, 0.05, fabric(cols[k % len(cols)], 140), closed=True)
+        pts = [Vector((math.cos(a) * rx * 1.6, math.sin(a) * ry * 1.6, 0.08)) for a in [i * 2 * math.pi / 96 for i in range(96)]]
+        ob = pipe(f"coil{k}", pts, 0.083, fabric(cols[k % len(cols)], 140), closed=True)
         ob.data.bevel_resolution = 2
-        tw = ob.modifiers.new("twist", 'DISPLACE')   # braided bumps
-        tx = bpy.data.textures.new(f"braid{k}", 'WOOD'); tx.wood_type = 'RINGNOISE'; tx.noise_scale = 0.03
-        tw.texture = tx; tw.strength = 0.012
         parts.append(ob)
-    parts.append(lathe("centre", [(0, 0.0), (0.45, 0.0), (0.45, 0.045), (0, 0.05)], fabric(cols[0], 140), segs=48))
+    parts.append(lathe("centre", [(0, 0.0), (0.42, 0.0), (0.42, 0.13), (0, 0.15)], fabric(cols[0], 140), segs=48))
     parts[-1].scale = (1.0, 0.5, 1)
     return parts
 

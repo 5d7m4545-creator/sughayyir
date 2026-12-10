@@ -12,7 +12,7 @@ def C(hexs, mul=1.0):
     return (lin[0] * mul, lin[1] * mul, lin[2] * mul, 1.0)
 
 PAL = {
-    "coral": "#ff6b57", "mustard": "#ffb21f", "teal": "#12b5a6", "berry": "#e4417b", "blue": "#3d74f5",
+    "coral": "#ff6b57", "mustard": "#f2a22a", "teal": "#12b5a6", "berry": "#e4417b", "blue": "#3d74f5",
     "mint": "#43d39e", "lilac": "#9a6bff", "cream": "#fff0d4", "honey": "#d08a45", "walnut": "#7d4a28",
     "red": "#f0463c", "sky": "#58c4ff", "white": "#fbf6ee", "terracotta": "#d0643c", "green": "#4cc23e",
     "brass": "#e0a640", "pink": "#ff8fb8", "navy": "#2b3f8f", "orange": "#ff8a2a",
@@ -116,9 +116,10 @@ def pillow(name, sx, sy, h, mat, center=(0, 0, 0), p=3.0, res=44, wrinkle=0.012,
 def pipe(name, pts, radius, mat, closed=False):
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
     cu.bevel_depth = radius; cu.bevel_resolution = 3; cu.fill_mode = 'FULL'
+    if closed: pts = list(pts) + [pts[0], pts[1]]   # overlap the ends so the ring is seamless
     sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
     for p, q in zip(sp.points, pts): p.co = (q.x, q.y, q.z, 1)
-    sp.use_cyclic_u = closed
+    sp.use_cyclic_u = False
     ob = link(bpy.data.objects.new(name, cu)); cu.materials.append(mat)
     return ob
 
@@ -188,8 +189,8 @@ def wood(col="honey", grain_axis="X", scale=6.0, lacquer=0.35):
     m, nt, b = _new(f"wood_{col}_{grain_axis}")
     st = {"X": (0.18, 1, 1), "Y": (1, 0.18, 1), "Z": (1, 1, 0.18)}[grain_axis]
     v = _coords(nt, tuple(s * scale for s in st))
-    wv = nt.nodes.new("ShaderNodeTexWave"); wv.wave_type = 'BANDS'; wv.bands_direction = grain_axis
-    wv.inputs["Scale"].default_value = 1.2; wv.inputs["Distortion"].default_value = 3.5
+    wv = nt.nodes.new("ShaderNodeTexWave"); wv.wave_type = 'BANDS'; wv.bands_direction = {"X": 'Z', "Y": 'X', "Z": 'X'}[grain_axis]
+    wv.inputs["Scale"].default_value = 3.0; wv.inputs["Distortion"].default_value = 2.5
     wv.inputs["Detail"].default_value = 5; wv.inputs["Detail Scale"].default_value = 1.4
     nt.links.new(v, wv.inputs["Vector"])
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 9; ns.inputs["Detail"].default_value = 8
@@ -313,7 +314,7 @@ def paper(col="cream", lines_axis="Z", lines=70.0):
     nt.links.new(_bump(nt, wv.outputs["Fac"], 0.25, 0.003), b.inputs["Normal"])
     _mats[key] = m; return m
 
-def glow_shade(col="cream", glow="#ffb35c", power=6.0):
+def glow_shade(col="cream", glow="#ffb35c", power=2.5):
     key = ("shade", col, glow)
     if key in _mats: return _mats[key]
     m, nt, b = _new("lampshade")
@@ -356,13 +357,14 @@ def uv_plane(name, sx, sy, mat, center=(0, 0, 0), rot=(0, 0, 0)):
     return ob
 
 # ───────────────────────── studio ─────────────────────────
-def studio(res=900, samples=192):
+def studio(res=800, samples=128):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples
     sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.cycles.transmission_bounces = 8
     sc.render.resolution_x = sc.render.resolution_y = res
-    sc.view_settings.view_transform = 'AgX'
-    try: sc.view_settings.look = 'AgX - Punchy'
+    sc.view_settings.view_transform = 'Standard'     # keeps the saturated toy colours (AgX turns them pastel)
+    sc.view_settings.exposure = -0.35
+    try: sc.view_settings.look = 'Medium High Contrast'
     except Exception: pass
     w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (0.32, 0.36, 0.55, 1); bg.inputs["Strength"].default_value = 0.22
