@@ -23,7 +23,16 @@ func _ready() -> void:
 func _start_new() -> void:
 	Game.wipe_progress()
 	menus.clear()
+	# the live Hub caches gear, buttons and under-bed state in _ready(), so a new game needs a fresh world
+	_rebuild_world()
+	await get_tree().process_frame
 	world.play_intro()
+
+func _rebuild_world() -> void:
+	_resume()
+	world.queue_free()
+	world = Hub.new(); add_child(world)
+	world.paused.connect(_pause)
 
 func _continue() -> void:
 	menus.clear()
