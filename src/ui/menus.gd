@@ -42,11 +42,13 @@ func _lbl(parent: Node, text: String, fs := 28, col := Color("fff3e0")) -> Label
 func show_title() -> void:
 	clear()
 	panel = Control.new(); panel.set_anchors_preset(Control.PRESET_FULL_RECT); panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(panel)
-	var name_l := _lbl(panel, "صُغير", 150, Color("7cf5d9"))
-	name_l.set_anchors_preset(Control.PRESET_CENTER_LEFT); name_l.anchor_left = 0.06; name_l.anchor_right = 0.46
-	name_l.anchor_top = 0.04; name_l.anchor_bottom = 0.42; name_l.offset_left = 0; name_l.offset_right = 0
-	name_l.offset_top = 0; name_l.offset_bottom = 0
-	name_l.add_theme_constant_override("outline_size", 26)
+	# the logo: «صُغير» in blue ink, its dots are sewing buttons (addendum 1 (ج))
+	var logo := TextureRect.new(); logo.texture = load("res://assets/ui/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.anchor_left = 0.08; logo.anchor_right = 0.44; logo.anchor_top = 0.03; logo.anchor_bottom = 0.41
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(logo)
+	logo.pivot_offset = Vector2(280, 130)
+	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "rotation", 0.025, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "rotation", -0.025, 1.6).set_trans(Tween.TRANS_SINE)
 	var tag := _lbl(panel, "ورقة صغيرة… في غرفة كبيرة", 30)
 	tag.anchor_left = 0.06; tag.anchor_right = 0.46; tag.anchor_top = 0.42; tag.anchor_bottom = 0.5
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 16)
@@ -58,7 +60,9 @@ func show_title() -> void:
 		_btn(v, "بداية جديدة", func(): _confirm("تبي تبدأ من جديد؟ بينمسح تقدمك.", func(): start_new.emit()))
 	else:
 		_btn(v, "ابدأ ▶", func(): start_new.emit())
-	_btn(v, "الفصول 📜", show_chapters)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); v.add_child(row)
+	_btn(row, "الفصول 📜", show_chapters).custom_minimum_size = Vector2(174, 70)
+	_btn(row, "الشخصيات 🃏", show_characters).custom_minimum_size = Vector2(174, 70)
 	_btn(v, "الإعدادات ⚙", func(): show_settings(show_title))
 
 func _confirm(q: String, yes: Callable) -> void:
@@ -70,6 +74,39 @@ func _confirm(q: String, yes: Callable) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); v.add_child(h)
 	_btn(h, "إيه", yes).custom_minimum_size = Vector2(220, 70)
 	_btn(h, "لا", show_title).custom_minimum_size = Vector2(220, 70)
+
+# ───────────────────────── characters: one picture card each ─────────────────────────
+const CARDS := [
+	["hero", "صُغير", "ورقة دفتر انرمت بالغلط… وقررت ترجع لمكتب ماجد."],
+	["lazzouq", "لزّوق", "سلايم لزج يحب السوالف. صديقك من أول يوم."],
+	["abu_hibr", "أبو حبر", "قلم أزرق كبير وحكيم. يعرف كل زاوية بالغرفة."],
+	["asira", "عصيرة", "علبة عصير نشيطة ما توقف عن النط."],
+	["crane", "الكركي", "طائر ورقي يعلّمك الطيّات."],
+	["ghubbour", "غبّور", "كان سيد الغبار… صار أرنب لطيف يعطيك أزرار."],
+	["dust_lord", "سيد الغبار", "يحكم تحت السرير من زمان. يكره الضوء."],
+]
+func show_characters() -> void:
+	clear()
+	panel = CenterContainer.new(); panel.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_child(panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); panel.add_child(v)
+	_lbl(v, "الشخصيات", 40, Color("ffb347"))
+	var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 12); v.add_child(g)
+	var met := int(Game.data.chapters_done) >= 1
+	for c in CARDS:
+		var locked: bool = c[0] in ["ghubbour", "dust_lord"] and not met
+		var pc := PanelContainer.new(); pc.custom_minimum_size = Vector2(196, 0)
+		var sb := StyleBoxFlat.new(); sb.bg_color = Color("fbf4e2"); sb.set_corner_radius_all(14); sb.set_content_margin_all(8)
+		sb.border_color = Color("8fb3e8"); sb.set_border_width_all(3); sb.shadow_color = Color(0, 0, 0, 0.35); sb.shadow_size = 6
+		pc.add_theme_stylebox_override("panel", sb); g.add_child(pc)
+		var cv := VBoxContainer.new(); cv.add_theme_constant_override("separation", 4); pc.add_child(cv)
+		var pic := TextureRect.new(); pic.texture = load("res://assets/ui/cards/%s.png" % c[0]); pic.custom_minimum_size = Vector2(180, 225)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if locked: pic.modulate = Color(0.1, 0.08, 0.16)   # a silhouette until you meet them
+		cv.add_child(pic)
+		var n := _lbl(cv, "؟؟؟" if locked else c[1], 28, Color("1f4fb8")); n.add_theme_constant_override("outline_size", 0)
+		var d := _lbl(cv, "تقابله تحت السرير…" if locked else c[2], 17, Color("4a3a50")); d.add_theme_constant_override("outline_size", 0)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(180, 74)
+	_btn(v, "رجوع", show_title).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 # ───────────────────────── chapters (papers) ─────────────────────────
 func show_chapters() -> void:
@@ -137,6 +174,8 @@ func show_layout_editor(back: Callable) -> void:
 	var dim := ColorRect.new(); dim.color = Color(0.08, 0.05, 0.14, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(dim)
 	var pad := TouchPad.new(); pad.editing = true; panel.add_child(pad)
+	get_tree().call_group("hud", "hide_touch", true)
+	pad.edit_done.connect(func(): get_tree().call_group("hud", "hide_touch", false))
 	pad.sync_gear({"shield": true, "ball": true})
 	var top := VBoxContainer.new(); top.set_anchors_preset(Control.PRESET_CENTER_TOP); top.anchor_left = 0.3; top.anchor_right = 0.7
 	top.offset_left = 0; top.offset_right = 0; top.offset_top = 20; top.add_theme_constant_override("separation", 10)

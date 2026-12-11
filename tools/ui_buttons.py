@@ -155,3 +155,53 @@ for i, (lab, t) in enumerate(tiles):
     board.paste(t, (x + 2, 60), t)
     bd.text((x + 260, 18), lab, font=font, fill=(255, 240, 220), anchor="ra", direction="rtl", language="ar")
 board.save(os.path.join(ROOT, "docs", "art", "ui_buttons.png")); print("UI BUTTONS OK")
+
+# ── logo: «صُغير» in blue ink, its dots replaced by sewing buttons (addendum 1 (ج)) ──
+# render the dotted word and a dotless twin (ع for غ, ٮ for ي); their difference is exactly the dots
+from PIL import ImageChops
+LF = ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "ArefRuqaa-Regular.ttf"), 520)
+def word(t):
+    im = Image.new("L", (1500, 1000), 0); ImageDraw.Draw(im).text((750, 520), t, font=LF, fill=255, anchor="mm", direction="rtl", language="ar")
+    return im
+dotted, dotless = word("صغير"), word("صعٮر")
+dots = ImageChops.subtract(dotted, dotless).point(lambda v: 255 if v > 128 else 0)
+# connected blobs of the dot mask → centres
+px = dots.load(); seen = set(); blobs = []
+for y in range(0, 1000, 3):
+    for x in range(0, 1500, 3):
+        if px[x, y] and (x, y) not in seen:
+            st = [(x, y)]; pts = []
+            while st:
+                a, b = st.pop()
+                if (a, b) in seen or not (0 <= a < 1500 and 0 <= b < 1000) or not px[a, b]: continue
+                seen.add((a, b)); pts.append((a, b))
+                st += [(a + 3, b), (a - 3, b), (a, b + 3), (a, b - 3)]
+            if len(pts) > 30:
+                xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+                cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+                if max(xs) - min(xs) > 1.5 * (max(ys) - min(ys)):   # Ruqaa joins the two dots of ي into a dash → two buttons
+                    blobs += [(cx - 52, cy, 2), (cx + 52, cy, 2)]
+                else: blobs.append((cx, cy, 1))
+print("logo dots:", [(round(x), round(y)) for x, y, n in blobs])
+ink = Image.new("RGBA", (1500, 1000), (0, 0, 0, 0))
+body = dotless.filter(ImageFilter.MaxFilter(3))
+outline = body.filter(ImageFilter.MaxFilter(29))
+ink.paste((255, 250, 236, 255), (0, 0), outline)                        # paper-white outline
+ink.paste((28, 64, 170, 255), (0, 0), body)                             # blue ink
+gl = Image.new("RGBA", ink.size, (0, 0, 0, 0)); ImageDraw.Draw(gl).text((742, 508), "صعٮر", font=LF, fill=(80, 130, 240, 255), anchor="mm", direction="rtl", language="ar")
+gl.putalpha(ImageChops.multiply(gl.split()[3], body.filter(ImageFilter.MinFilter(9))))
+ink = Image.alpha_composite(ink, gl)                                    # wet-ink sheen
+d = ImageDraw.Draw(ink)
+cols = [((217, 38, 43), (170, 20, 30)), ((43, 179, 166), (20, 120, 115)), ((255, 196, 40), (200, 140, 10))]
+for i, (x, y, n) in enumerate(sorted(blobs)):
+    r = 40 if n == 2 else 46; c, e = cols[i % 3]
+    circle(d, (x, y), r + 12, fill=(255, 250, 236, 255)); circle(d, (x, y), r, fill=e + (255,)); circle(d, (x, y), r - 8, fill=c + (255,))
+    holes(d, (x, y), r * 0.38, (40, 20, 25, 255))
+# damma over the ص, in red pencil
+wb = body.getbbox(); right = body.crop((wb[2] - (wb[2] - wb[0]) // 4, 0, wb[2], 1000)).getbbox()
+mx, my = wb[2] - (wb[2] - wb[0]) * 0.16, right[1] - 70           # just above the bowl of the ص
+d.arc([mx - 32, my - 32, mx + 32, my + 32], 160, 470, fill=(217, 38, 43, 255), width=20)
+d.line([mx + 22, my + 20, mx - 10, my + 80], fill=(217, 38, 43, 255), width=20)
+bb = ink.getbbox(); ink = ink.crop((bb[0] - 20, bb[1] - 20, bb[2] + 20, bb[3] + 20))
+ink = shadow(ink, off=(0, 14), blur=14, alpha=120)
+ink.save(os.path.join(OUT, "logo.png")); print("LOGO OK", ink.size)

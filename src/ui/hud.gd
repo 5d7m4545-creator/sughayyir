@@ -93,6 +93,10 @@ func _ready() -> void:
 	fade_rect = ColorRect.new(); fade_rect.color = Color(0, 0, 0, 0); fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade_rect)
 
+## the layout editor draws its own copy of the buttons; hide ours meanwhile (keeps `visible` logic untouched)
+func hide_touch(on: bool) -> void:
+	touch.modulate.a = 0.0 if on else 1.0
+
 ## keep hearts, hints and the pause button out of the notch / rounded corners (addendum 1 (ج))
 func _apply_safe_area() -> void:
 	var vp := get_viewport().get_visible_rect().size
