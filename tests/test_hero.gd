@@ -36,8 +36,9 @@ func run() -> void:
 	t.check(PaperHero.JUMP_H == 2.0 and PaperHero.FLUTTER_H == 1.0 and PaperHero.GRAV_MUL == 0.85 and PaperHero.CLIMB == 2.0, "test_hero_constants: jump 2 / flutter 1 / gravity ×0.85 / climb 2")
 	t.check(PaperHero.COYOTE == 0.12 and PaperHero.BUFFER == 0.12 and PaperHero.AIR_CTRL == 0.75, "test_hero_constants: coyote 0.12 / buffer 0.12 / air 75%")
 	# plain floor
-	var fl := _floor(Vector3(60, 1, 60), Vector3(0, -0.5, 0))
-	var h := _hero(Vector3(0, 0.05, 0))
+	# thick slab (top at y=0) so a late first physics tick on a slow CI box can never leave the hero inside it
+	var fl := _floor(Vector3(60, 4, 60), Vector3(0, -2.0, 0))
+	var h := _hero(Vector3(0, 0.3, 0))
 	await _settle(h)
 	# wait for a stable landing (slow CI machines run the first physics ticks late)
 	var still := 0
@@ -45,7 +46,7 @@ func run() -> void:
 		await t.get_tree().physics_frame
 		still = still + 1 if h.is_on_floor() and absf(h.velocity.y) < 0.01 else 0
 		if still >= 5: break
-	t.check(h.is_on_floor(), "hero stands on the floor")
+	t.check(h.is_on_floor() and absf(h.global_position.y) < 0.05, "hero stands on the floor (y=%.3f)" % h.global_position.y)
 	var state := "mode=%s floor=%s vy=%.2f y=%.3f" % [h.mode, h.is_on_floor(), h.velocity.y, h.global_position.y]
 	var a := await _jump_apex(h)
 	t.check(absf(a - 2.0) < 0.1, "test_jump_height: apex %.2f ≈ 2.0 (before: %s)" % [a, state])

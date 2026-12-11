@@ -111,7 +111,8 @@ func show_settings(back: Callable) -> void:
 	_toggle(v, "الاهتزاز", "vibration")
 	_toggle(v, "التلميحات", "hints")
 	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation", 16); tools.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(tools)
-	_btn(tools, "ترتيب الأزرار ✋", func(): edit_layout.emit()).custom_minimum_size = Vector2(300, 70)
+	var prev := _back
+	_btn(tools, "ترتيب الأزرار ✋", func(): edit_layout.emit(); show_layout_editor(func(): show_settings(prev))).custom_minimum_size = Vector2(300, 70)
 	var cp := _btn(tools, "نسخ سجل الأخطاء 📋", func(): pass)
 	cp.custom_minimum_size = Vector2(300, 70)
 	cp.pressed.connect(func(): Game.copy_error_log(); cp.text = "انْسخ ✓ الصقه لنا")
@@ -126,6 +127,24 @@ func show_settings(back: Callable) -> void:
 			Game.wipe_progress(); wipe.text = "انمسح ✓"; wipe.disabled = true
 		else:
 			armed[0] = true; wipe.text = "متأكد؟ اضغط مرة ثانية")
+
+# ───────────────────────── touch-layout editor ─────────────────────────
+## drag the stationery buttons where your thumbs like them; saved in settings.layout (screen fractions)
+func show_layout_editor(back: Callable) -> void:
+	clear()
+	panel = Control.new(); panel.set_anchors_preset(Control.PRESET_FULL_RECT); panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.layout_direction = Control.LAYOUT_DIRECTION_LTR; root.add_child(panel)
+	var dim := ColorRect.new(); dim.color = Color(0.08, 0.05, 0.14, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(dim)
+	var pad := TouchPad.new(); pad.editing = true; panel.add_child(pad)
+	pad.sync_gear({"shield": true, "ball": true})
+	var top := VBoxContainer.new(); top.set_anchors_preset(Control.PRESET_CENTER_TOP); top.anchor_left = 0.3; top.anchor_right = 0.7
+	top.offset_left = 0; top.offset_right = 0; top.offset_top = 20; top.add_theme_constant_override("separation", 10)
+	top.layout_direction = Control.LAYOUT_DIRECTION_RTL; panel.add_child(top)
+	_lbl(top, "اسحب أي زر لمكانه المريح", 30, Color("ffd93b"))
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 14); top.add_child(h)
+	_btn(h, "تم ✓", func(): pad.finish_edit(); back.call()).custom_minimum_size = Vector2(200, 64)
+	_btn(h, "الترتيب الأصلي", func(): pad.reset_layout()).custom_minimum_size = Vector2(240, 64)
 
 func _red() -> StyleBoxFlat:
 	var b := StyleBoxFlat.new(); b.bg_color = Color("c0392b"); b.set_corner_radius_all(18); b.set_content_margin_all(14)

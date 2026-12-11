@@ -36,6 +36,7 @@ func _ready() -> void:
 	player.died.connect(func(): hud.toast("انكرمشت! ترجع من آخر ورقة لاصقة"))
 	rig.target = player
 	for id in Game.data.get("gear", {}): player.give_gear(id)
+	player.gear_gained.connect(func(_id): hud.touch.sync_gear(player.gear)); hud.touch.sync_gear(player.gear)
 	room.golden_paper_taken.connect(func(): hud.set_secrets(Game.data.secrets.size(), 1))
 
 # ───────────────────────── title: the live trash-bag scene ─────────────────────────

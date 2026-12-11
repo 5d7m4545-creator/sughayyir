@@ -30,10 +30,12 @@ var _hint_t := 0.0
 func _ready() -> void:
 	layer = 10
 	add_to_group("hud")
+	# the touch layer works in viewport pixels, so it sits at the origin; everything else lives in the notch-safe root
+	touch = TouchPad.new(); add_child(touch)
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.make()
 	add_child(root)
-	touch = TouchPad.new(); root.add_child(touch)
+	get_viewport().size_changed.connect(_apply_safe_area); _apply_safe_area.call_deferred()
 	# size meter (top right, RTL)
 	var box := PanelContainer.new(); box.position = Vector2(-330, 18); box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	box.offset_left = -340; box.offset_right = -20; box.offset_top = 16; box.offset_bottom = 84
@@ -90,6 +92,13 @@ func _ready() -> void:
 	add_child(eye_rect)
 	fade_rect = ColorRect.new(); fade_rect.color = Color(0, 0, 0, 0); fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fade_rect)
+
+## keep hearts, hints and the pause button out of the notch / rounded corners (addendum 1 (ج))
+func _apply_safe_area() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var sr := touch.safe_rect()
+	root.offset_left = sr.position.x; root.offset_top = sr.position.y
+	root.offset_right = sr.end.x - vp.x; root.offset_bottom = sr.end.y - vp.y
 
 func _label(t: String, fs: int) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", fs)
