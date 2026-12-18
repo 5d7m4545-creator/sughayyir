@@ -16,6 +16,9 @@ func _ready() -> void:
 	await _wait(2.5); await shot("u1_title_crashed" if crashed else "u1_title")
 	if crashed:
 		Game.last_run_crashed = false; print("SHOTS_DONE"); get_tree().quit(); return
+	if "--chars" in OS.get_cmdline_user_args():   # only the characters screen (card text must stay inside the cards)
+		await _wait(5.0); main.menus.show_characters(); await _wait(1.0); await shot("u0_characters")
+		print("SHOTS_DONE"); get_tree().quit(); return
 	main.menus.clear()
 	var w: Hub = main.world
 	w.resume_from_save()

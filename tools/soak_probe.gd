@@ -55,6 +55,12 @@ func _ready() -> void:
 	print("SOAK game-minutes=%.1f walked=%.0f units air=%.0f s highest=%.1f modes=%s" % [minutes, _dist, _air, _top, _modes])
 	if glitches.is_empty(): print("SOAK no glitches")
 	for k in glitches: print("SOAK %s x%d first at %s" % [k, glitches[k][0], glitches[k][1]])
+	print("SOAK mem static=%.0f MB peak=%.0f MB video=%.0f MB tex=%.0f MB buf=%.0f MB objects=%d nodes=%d draw_calls=%d prims=%d" % [
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6, Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1e6,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1e6, Performance.get_monitor(Performance.OBJECT_COUNT),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	print("SOAK_DONE"); get_tree().quit()
 
 func _glitch(kind: String, p: Vector3) -> void:

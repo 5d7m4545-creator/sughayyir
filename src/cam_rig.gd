@@ -145,6 +145,14 @@ func _place(dt: float) -> void:
 	var k := smoothstep(0.0, 1.0, _blend)
 	var cp := free_pos.lerp(p, k)
 	var cl := free_look.lerp(l, k)
+	# never inside a big creature (the Dust Lord's fur reaches past his collision sphere)
+	for b in get_tree().get_nodes_in_group("cam_block"):
+		if not b.has_method("cam_block") or not b.is_visible_in_tree(): continue
+		var cb: Array = b.cam_block()
+		var off: Vector3 = cp - cb[0]
+		if off.length() < cb[1]:
+			var away := off.normalized() if off.length() > 0.01 else Vector3.UP
+			cp = cb[0] + away * cb[1]
 	global_position = cp
 	if cp.distance_to(cl) > 0.01:
 		look_at(cl, Vector3.UP)

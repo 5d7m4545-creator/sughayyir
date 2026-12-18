@@ -87,13 +87,13 @@ func _confirm(q: String, yes: Callable) -> void:
 
 # ───────────────────────── characters: one picture card each ─────────────────────────
 const CARDS := [
-	["hero", "صُغير", "ورقة دفتر انرمت بالغلط… وقررت ترجع لمكتب ماجد."],
-	["lazzouq", "لزّوق", "سلايم لزج يحب السوالف. صديقك من أول يوم."],
-	["abu_hibr", "أبو حبر", "قلم أزرق كبير وحكيم. يعرف كل زاوية بالغرفة."],
-	["asira", "عصيرة", "علبة عصير نشيطة ما توقف عن النط."],
+	["hero", "صُغير", "ورقة دفتر انرمت بالغلط…\nوقررت ترجع لمكتب ماجد."],
+	["lazzouq", "لزّوق", "سلايم لزج يحب السوالف.\nصديقك من أول يوم."],
+	["abu_hibr", "أبو حبر", "قلم أزرق كبير وحكيم.\nيعرف كل زاوية بالغرفة."],
+	["asira", "عصيرة", "علبة عصير نشيطة\nما توقف عن النط."],
 	["crane", "الكركي", "طائر ورقي يعلّمك الطيّات."],
-	["ghubbour", "غبّور", "كان سيد الغبار… صار أرنب لطيف يعطيك أزرار."],
-	["dust_lord", "سيد الغبار", "يحكم تحت السرير من زمان. يكره الضوء."],
+	["ghubbour", "غبّور", "كان سيد الغبار…\nصار أرنب لطيف يعطيك أزرار."],
+	["dust_lord", "سيد الغبار", "يحكم تحت السرير من زمان.\nيكره الضوء."],
 ]
 func show_characters() -> void:
 	clear()
@@ -114,8 +114,10 @@ func show_characters() -> void:
 		if locked: pic.modulate = Color(0.1, 0.08, 0.16)   # a silhouette until you meet them
 		cv.add_child(pic)
 		var n := _lbl(cv, "؟؟؟" if locked else c[1], 28, Color("1f4fb8")); n.add_theme_constant_override("outline_size", 0)
-		var d := _lbl(cv, "تقابله تحت السرير…" if locked else c[2], 17, Color("4a3a50")); d.add_theme_constant_override("outline_size", 0)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(180, 74)
+		var d := _lbl(cv, "تقابله تحت السرير…" if locked else c[2], 15, Color("4a3a50")); d.add_theme_constant_override("outline_size", 0)
+		# hard line breaks + wrap + shrink: the text must stay inside the card on any phone (it spilled out on a RedMagic)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(176, 96)
+		d.size_flags_horizontal = Control.SIZE_FILL
 	_btn(v, "رجوع", show_title).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 # ───────────────────────── chapters (papers) ─────────────────────────

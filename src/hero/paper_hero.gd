@@ -136,6 +136,7 @@ func _build_visual() -> void:
 			else:
 				sm.shader = load("res://src/hero/hero_vcol.gdshader")
 				sm.set_shader_parameter("rough", 0.28 if nm == "hero_button" else 0.9)
+			if mi != lids_mesh and nm in ["hero_paper", "hero_limb"]: sm.next_pass = _outline_mat()
 			mi.set_surface_override_material(s, sm); _mats.append(sm)
 	# contact shadow that lands on whatever is below (quilt, floor, books…)
 	shadow = Decal.new(); shadow.size = Vector3(0.9, 3.0, 0.9); shadow.position.y = 0.2
@@ -144,6 +145,12 @@ func _build_visual() -> void:
 	shadow.cull_mask = 0xFFFFF & ~(1 << 19)
 	add_child(shadow)
 	_load_sockets()
+
+static var _outline: ShaderMaterial
+static func _outline_mat() -> ShaderMaterial:
+	if _outline == null:
+		_outline = ShaderMaterial.new(); _outline.shader = load("res://src/hero/hero_outline.gdshader")
+	return _outline
 
 static var _rtex: ImageTexture
 static func _radial_tex() -> ImageTexture:

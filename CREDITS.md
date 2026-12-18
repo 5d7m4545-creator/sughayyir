@@ -18,8 +18,9 @@
 ## حزم المجسمات (CC0)
 - **KayKit – Furniture Bits 1.0** — Kay Lousberg (www.kaylousberg.com) — CC0 1.0. المصدر: github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 . مجهزة بـ tools/blender/prep_furniture.py إلى assets/kaykit_furniture/.
 - **Kenney – Starter Kit 3D Platformer** (brick, coin, flag) — Kenney (www.kenney.nl) — المجسمات CC0، والكود MIT. المصدر: github.com/KenneyNL/Starter-Kit-3D-Platformer . في assets/kenney_starter/.
-- **Quaternius – Ultimate Monsters** (CC0) — مطلوبة، لم تُنزّل بعد (Google Drive رفض التنزيل: تجاوز الحصة).
-- **Kenney – Furniture Kit** (CC0) — مطلوبة، لم تُنزّل بعد (kenney.nl يرفض التنزيل الآلي).
+- **Quaternius – Ultimate Monsters** (CC0) — Google Drive ما زال يرفض التنزيل (تجاوز الحصة). وُجدت نسخة من وحوش Quaternius المتحركة (منها Yeti بحركات وقوف/مشي/عضّة/ضربة/موت) في github.com/luisfpatrocinio/MinimonsArena (مجلد Monsters)؛ لم تُدمج بعد.
+- **Kenney – Toy Car Kit** (CC0) — Kenney (www.kenney.nl). المصدر: kenney.nl/assets/toy-car-kit . الأصل في assets/kenney_toys/ (مع License.txt)، ومجهز بـ tools/blender/prep_kenney.py إلى assets/sughayyir/ub_toy_car_kenney.glb (سيارة اللعبة تحت السرير).
+- **Kenney – Furniture Kit / Food Kit / Mini Characters** (CC0) — نُزّلت للمراجعة، ولم يُستخدم منها شي في اللعبة بعد.
 
 ## مستودعات مرجعية
 - **GDQuest – godot-4-3d-third-person-controller** — الكود MIT، والأصول CC-BY 4.0 © GDQuest. مرجع للتحكم والكاميرا والتصويب (لم يُنسخ منه كود أو أصول بعد).

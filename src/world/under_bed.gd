@@ -51,9 +51,15 @@ func setup(h: Node) -> void:
 
 # ───────────────────────── props ─────────────────────────
 func _prop(p: Dictionary) -> void:
-	var n: Node3D = (load("res://assets/sughayyir/%s.glb" % p.model) as PackedScene).instantiate()
+	# "src" = a ready-made CC0 model (CREDITS.md), scaled so its longest side is "fit" units
+	var path: String = p.get("src", "res://assets/sughayyir/%s.glb" % p.get("model", ""))
+	var n: Node3D = (load(path) as PackedScene).instantiate()
 	n.position = RoomWorld.v3(p.pos); n.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
-	add_child(n); hub.room._rim(n)
+	add_child(n)
+	if p.has("fit"):
+		var a := _aabb(n); var long := maxf(a.size.x, a.size.z)
+		if long > 0.001: n.scale = Vector3.ONE * float(p.fit) / long
+	hub.room._rim(n)
 	if p.get("solid", true): hub.room._trimesh(n)
 	if p.has("line"):
 		var aabb := _aabb(n)

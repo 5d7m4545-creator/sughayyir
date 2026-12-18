@@ -69,7 +69,7 @@ func setup(c: Vector3, ch: Node, pools: Array[Vector3]) -> void:
 	center = c; chapter = ch; light_pools = pools
 
 func _ready() -> void:
-	add_to_group("boss"); add_to_group("enemy")
+	add_to_group("boss"); add_to_group("enemy"); add_to_group("cam_block")
 	model = (load("res://assets/sughayyir/boss_dust_lord.glb") as PackedScene).instantiate()
 	model.scale = Vector3.ONE * S; add_child(model)
 	var root: Node3D = model.get_child(0) if model.get_child_count() == 1 and not (model.get_child(0) is MeshInstance3D) else model
@@ -175,6 +175,7 @@ func _physics_process(dt: float) -> void:
 		2: _phase2(dt)
 		3: _phase3(dt)
 	_update_balls(dt)
+	_keep_hero_out()
 	if not (phase == 1 and state in ["aim", "slam", "stuck", "hurt"]):
 		for i in paws.size(): paws[i].position = paws[i].position.lerp(_paw_home[i], 1.0 - exp(-5.0 * dt))
 	# touching the fur hurts (except while he is slumped / stunned: that is your window)
@@ -182,6 +183,26 @@ func _physics_process(dt: float) -> void:
 		var c := global_position + Vector3.UP * BODY_Y * _squash
 		if player.global_position.distance_to(c) < col_shape.radius + 0.55:
 			player.take_hit(0.15, global_position)
+
+## The body sphere grows back after the slumped counter window (and the boss moves by setting his position), so the
+## hero standing next to him could end up inside it: the physics then shoved him into the floor and the camera ended
+## up inside the boss (seen on a phone right before the game closed). Never let that happen: slide him out to the edge.
+func _keep_hero_out() -> void:
+	var c := col.global_position + col_cs.position
+	var hp := player.global_position
+	var d := Vector2(hp.x - c.x, hp.z - c.z)
+	var r := col_shape.radius + player.body_radius() + 0.05
+	if hp.y > c.y + col_shape.radius * 0.8 or d.length() >= r: return
+	var dir := d.normalized() if d.length() > 0.05 else Vector2(center.x - c.x, center.z - c.z).normalized()
+	if dir == Vector2.ZERO: dir = Vector2(0, 1)
+	var out := Vector2(c.x, c.z) + dir * r
+	player.global_position = Vector3(out.x, maxf(hp.y, center.y), out.y)
+	var v := player.velocity; var inward := Vector2(v.x, v.z).dot(-dir)
+	if inward > 0.0: player.velocity -= Vector3(-dir.x, 0, -dir.y) * inward
+
+## a keep-out sphere for the camera (the fur and the tufts reach well past the collision sphere)
+func cam_block() -> Array:
+	return [global_position + Vector3.UP * BODY_Y * _squash, BODY_R * 1.45 * maxf(_squash, 0.6)]
 
 func _eyes(open: float, dt: float) -> void:
 	for e in eyes: e.scale = e.scale.lerp(Vector3(1.0, 0.35 + open * 0.95, 1.0), 1.0 - exp(-10.0 * dt))

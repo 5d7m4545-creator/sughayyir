@@ -9,6 +9,6 @@ void fragment() {
 	ALBEDO = mix(c, vec3(1.0), hurt * 0.7);
 	EMISSION = vec3(1.0) * hurt * 0.6;
 	ROUGHNESS = 0.95;
-	RIM = 0.6; RIM_TINT = 0.3;
+	RIM = 0.35; RIM_TINT = 0.3;
 	BACKLIGHT = c * 0.15;
 }
