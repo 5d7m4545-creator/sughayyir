@@ -124,7 +124,9 @@ func _test_boss() -> void:
 		check(b.state == "sucked", "vacuum hit %d" % (i + 1))
 		b.st = 2.0; b._phase3(0.016)
 	check(won[0], "boss defeated after 9 hits")
-	p.queue_free(); stub.queue_free()
+	# free the boss too: its big world-layer collider at the origin outlived the test, and on a slow CI box (before
+	# its death tween switched collision off) the hero test spawned inside it and was pushed into the floor
+	p.queue_free(); stub.queue_free(); b.queue_free()
 	await get_tree().process_frame
 
 func _test_zones() -> void:

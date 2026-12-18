@@ -32,6 +32,10 @@ func _jump_apex(h: PaperHero) -> float:
 
 func run() -> void:
 	print("paper hero (movement, trampoline, climb, hearts):")
+	# the hero spawns at the origin: nothing from earlier tests may still be standing there
+	var left := t.get_tree().root.find_children("*", "CollisionObject3D", true, false).filter(
+		func(n): return n.is_inside_tree() and not n.is_queued_for_deletion() and n.global_position.length() < 40.0)
+	t.check(left.is_empty(), "no bodies left at the origin by earlier tests %s" % str(left.map(func(n): return String(n.get_path()))))
 	t.check(PaperHero.WALK == 4.0 and PaperHero.RUN == 6.0 and PaperHero.ACCEL == 30.0 and PaperHero.DECEL == 40.0, "test_hero_constants: walk 4 / run 6 / accel 30 / decel 40")
 	t.check(PaperHero.JUMP_H == 2.0 and PaperHero.FLUTTER_H == 1.0 and PaperHero.GRAV_MUL == 0.85 and PaperHero.CLIMB == 2.0, "test_hero_constants: jump 2 / flutter 1 / gravity ×0.85 / climb 2")
 	t.check(PaperHero.COYOTE == 0.12 and PaperHero.BUFFER == 0.12 and PaperHero.AIR_CTRL == 0.75, "test_hero_constants: coyote 0.12 / buffer 0.12 / air 75%")

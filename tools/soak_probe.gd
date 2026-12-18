@@ -18,6 +18,7 @@ var _top := 0.0
 var _last := Vector3.ZERO
 var _modes := {}
 var _bstates := {}
+var _phase := 1
 
 func _ready() -> void:
 	var minutes := 10.0
@@ -25,6 +26,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--minutes="): minutes = float(a.get_slice("=", 1))
 		if a == "--boss": boss = true
+		if a.begins_with("--phase="): _phase = int(a.get_slice("=", 1))
 	await get_tree().process_frame
 	Game.wipe_progress(); Game.data.intro_seen = true
 	Engine.max_fps = 0
@@ -41,6 +43,7 @@ func _ready() -> void:
 		for i in 10: await get_tree().physics_frame
 		hero.global_position = spots[2]
 		while hub.under_bed.mode != "boss": await get_tree().physics_frame
+		if _phase > 1: hub.under_bed.boss._to_phase(_phase)
 		spots = [spots[2]]
 	_good = hero.global_position
 	var frames := int(minutes * 60.0 * 60.0)
@@ -67,6 +70,8 @@ func _step(dt: float) -> void:
 		_glitch("fell through the floor", _good); _reset(); return
 	if not ROOM.has_point(p):
 		_glitch("left the room", p); _reset(); return
+	if p.y < -0.1:   # every floor in the room is at y=0: lower than that means pushed into the floor
+		_glitch("sunk into the floor (y=%.2f)" % p.y, p)
 	if hero.velocity.length() > 60.0:
 		_glitch("launched (speed %.0f)" % hero.velocity.length(), p)
 	if hero.is_on_floor(): _good = p
@@ -75,7 +80,9 @@ func _step(dt: float) -> void:
 	_last = p; _top = maxf(_top, p.y)
 	_modes[hero.mode] = _modes.get(hero.mode, 0) + 1
 	var b = hub.under_bed.boss
-	if is_instance_valid(b) and hub.under_bed.mode == "boss": _bstates[b.state] = _bstates.get(b.state, 0) + 1
+	if is_instance_valid(b) and hub.under_bed.mode == "boss":
+		_bstates[b.state] = _bstates.get(b.state, 0) + 1
+		if b.phase != _phase and _phase > 1: b._to_phase(_phase)   # the bot never wins: hold the phase under test
 	if hero.mode == "locked" and _t > 3.0 and hub.under_bed.mode == "explore":
 		hero.mode = "normal"          # a dialogue may lock him; keep the bot moving
 	if _t > _next:                    # new random intent
