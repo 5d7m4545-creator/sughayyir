@@ -14,9 +14,10 @@ var _focus := Vector3.ZERO
 var _manual_t := 0.0
 var _trauma := 0.0
 # cinematic override
-var cine := ""            # "" / "fixed" / "side" / "chase"
+var cine := ""            # "" / "fixed" / "side" / "chase" / "watch"
 var cine_pos := Vector3.ZERO
 var cine_look := Vector3.ZERO
+var _watch := Vector3.ZERO
 var _clen := 99.0
 var side_n := Vector3.RIGHT
 var side_dist := 9.0
@@ -108,6 +109,22 @@ func _place(dt: float) -> void:
 		l = target.global_position + Vector3.UP * 0.6
 	elif cine == "fixed":
 		p = cine_pos; l = cine_look
+	elif cine == "watch":
+		# a camera that stays outside (above) a container and keeps the hero in view: cine_pos is the offset
+		# from the hero; if the rim hides him, the offset tilts toward the vertical until the view is clear
+		var org := target.global_position + Vector3.UP * 0.5
+		var off := cine_pos
+		var horiz := Vector2(off.x, off.z).length(); var reach := off.length()
+		var ang := atan2(off.y, horiz)
+		for i in 8:
+			var o := Vector3(off.x, 0, off.z).normalized() * cos(ang) * reach + Vector3.UP * sin(ang) * reach
+			var rq2 := PhysicsRayQueryParameters3D.create(org, org + o, _q.collision_mask)
+			rq2.hit_back_faces = true
+			if space.intersect_ray(rq2).is_empty(): off = o; break
+			ang = minf(ang + 0.12, 1.45); off = o
+		_watch = off if _watch == Vector3.ZERO else _watch.lerp(off, 1.0 - exp(-4.0 * dt))
+		p = org + _watch
+		l = org + Vector3.UP * 0.1
 	elif cine == "chase":
 		# like fixed, but pulled in toward the look point if walls are in the way
 		# sweep from the slime outward, so the slime always stays between camera and look point

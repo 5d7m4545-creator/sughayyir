@@ -97,19 +97,20 @@
    ],
    "seat_y": 11
   },
-  "trash_bag": {
+  "trash_bin": {
    "min": [
-    88,
+    88.5,
     0,
-    4
+    4.5
    ],
    "max": [
-    97,
-    15,
-    13
+    95.5,
+    7.6,
+    11.5
    ],
    "mount": "floor",
-   "model": "room_trash_bag"
+   "model": "room_trash_bin",
+   "note": "bedroom bin beside the desk (28 cm across, 30 cm tall): the hero starts inside, among crumpled paper balls (room_trash_bin_papers.glb, settled by tools/blender/trash_bin.py; data/trash_bin.json)"
   },
   "sink_cabinet": {
    "min": [

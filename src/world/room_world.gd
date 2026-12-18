@@ -107,17 +107,23 @@ func _place_item(id: String, it: Dictionary) -> void:
 		fan_blades.position = n.position; add_child(fan_blades); _rim(fan_blades)
 	if id in ["rug", "fan", "ac", "window"]: return     # nothing to stand on / out of reach
 	var bodies := _trimesh(n)
-	if id == "trash_bag":
-		# the intro starts inside the bag: its crinkled plastic is climbable from both sides and drawn from inside
+	if id == "trash_bin":
+		# the hero starts inside the bin, among crumpled paper balls: the inner wall is climbable (push into it)
 		for sb in bodies:
 			sb.add_to_group("climbable")
 			for cs in sb.get_children(): if cs is CollisionShape3D: cs.shape.backface_collision = true
-		for mi in n.find_children("*", "MeshInstance3D", true, false):
-			for si in mi.mesh.get_surface_count():
-				var m = mi.get_active_material(si)
-				if m is StandardMaterial3D: m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var glow := OmniLight3D.new(); glow.light_color = Color("ffc98a"); glow.light_energy = 0.9; glow.omni_range = 7.0
-		glow.position = n.position + Vector3(0, 5.0, 0); add_child(glow)   # night-light glow through the plastic
+		var papers: Node3D = (load("res://assets/sughayyir/room_trash_bin_papers.glb") as PackedScene).instantiate()
+		papers.name = "trash_bin_papers"; papers.position = n.position; add_child(papers); _rim(papers)
+		props["trash_bin_papers"] = papers
+		_trimesh(papers)
+		# hidden safety floor under the balls, so nothing can slip between them to the bin's bottom
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/trash_bin.json"))
+		var sf := StaticBody3D.new(); sf.collision_layer = Build.L_WORLD; sf.name = "trash_bin_safety"
+		var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new()
+		cyl.radius = lerpf(info.inner_r_bottom, info.inner_r_top, float(info.safety_floor_y) / float(info.rim_inner_y)) - 0.03; cyl.height = 0.3; cs.shape = cyl; sf.add_child(cs)
+		sf.position = n.position + Vector3(0, float(info.safety_floor_y) - 0.15, 0); add_child(sf)
+		var glow := OmniLight3D.new(); glow.light_color = Color("ffc98a"); glow.light_energy = 0.7; glow.omni_range = 6.0
+		glow.position = n.position + Vector3(0, float(info.rim_y) + 1.5, 1.0); add_child(glow)   # warm night-light pool on the paper
 
 func _rim(n: Node) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):

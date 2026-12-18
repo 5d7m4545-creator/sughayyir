@@ -21,6 +21,7 @@ func _ready() -> void:
 	var tr = load("res://tests/test_room.gd").new(); tr.t = self; await tr.run()
 	var tc = load("res://tests/test_ch1.gd").new(); tc.t = self; await tc.run()
 	var td = load("res://tests/test_boss_death.gd").new(); td.t = self; await td.run()
+	var ti = load("res://tests/test_intro.gd").new(); ti.t = self; await ti.run()
 	print("RESULT passed=%d failed=%d %s" % [passed, failed.size(), failed])
 	get_tree().quit(1 if failed.size() > 0 else 0)
 

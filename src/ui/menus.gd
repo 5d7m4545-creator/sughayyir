@@ -124,7 +124,7 @@ func show_chapters() -> void:
 	panel = CenterContainer.new(); panel.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_child(panel)
 	var pc := PanelContainer.new(); panel.add_child(pc)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); pc.add_child(v)
-	_lbl(v, "أوراق الكيس", 40, Color("ffb347"))
+	_lbl(v, "أوراق الحاوية", 40, Color("ffb347"))
 	_lbl(v, "تفتح ورقة وحدة بس، ولازم تخلص مهمتها قبل اللي بعدها.", 22)
 	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 14); v.add_child(g)
 	var done := int(Game.data.chapters_done)

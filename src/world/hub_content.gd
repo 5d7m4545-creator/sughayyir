@@ -1,8 +1,8 @@
 class_name HubContent
 extends Node3D
-## The hub's residents and pickups around the trash bag (addendum 1 م١-٢, ١.٦ ب/ج, م١-٩):
-## Abu Hibr and Asira in front of the bag, the crane Waraqan who teaches the first fold (rolling, م١-٩),
-## «idea» paper balls inside the bag, sticky-note checkpoints, tape (heals) and buttons (currency 1/5/25).
+## The hub's residents and pickups around the trash bin (addendum 1 م١-٢, ١.٦ ب/ج, م١-٩):
+## Abu Hibr and Asira in front of the bin, the crane Waraqan who teaches the first fold (rolling, م١-٩),
+## «idea» paper balls inside the bin, sticky-note checkpoints, tape (heals) and buttons (currency 1/5/25).
 ## All placement data lives in data/hub_layout.json; picked-up items are remembered in Game.data.picked.
 
 const LAYOUT_PATH := "res://data/hub_layout.json"
@@ -33,15 +33,20 @@ func setup(r: RoomWorld, player: Player) -> void:
 	for c in L.get("checkpoints", []): _checkpoint(RoomWorld.v3(c))
 	for o in L.get("objects", []): room._talk_area(RoomWorld.v3(o.pos), float(o.r), o.key, true)
 
-## intro: Abu Hibr and Asira are inside the bag with the new paper; the crane is not there yet (it is thrown later)
-func place_for_intro(inside: Vector3) -> void:
-	_set_npc("abu_hibr", inside + Vector3(-2.3, -inside.y, -1.6))
-	_set_npc("asira", inside + Vector3(2.1, -inside.y, -1.4))
+## intro: Abu Hibr and Asira stand on the paper pile inside the bin, behind the new paper; the crane is thrown later
+func place_for_intro(hub: Node) -> void:
+	var c: Vector3 = hub.BIN
+	for it in [["abu_hibr", Vector3(-1.55, 0, -0.55), 35.0], ["asira", Vector3(0.95, 0, -1.25), -15.0]]:
+		var p: Vector3 = c + it[1]
+		p.y = hub.pile_y(p.x, p.z) - 0.08          # feet settle a little into the crumpled paper
+		_set_npc(it[0], p)
+		if npcs.has(it[0]): npcs[it[0]].rotation.y = deg_to_rad(it[2])
 	if npcs.has("crane"): npcs.crane.visible = false
 
 func place_home() -> void:
 	for id in npcs:
 		_set_npc(id, npcs[id].get_meta("home")); npcs[id].visible = true
+		if npcs[id].has_meta("yaw0"): npcs[id].rotation.y = npcs[id].get_meta("yaw0")
 
 func _set_npc(id: String, pos: Vector3) -> void:
 	if not npcs.has(id): return
@@ -97,7 +102,7 @@ func _pickup(p: Dictionary) -> void:
 func spawn_pickup(model: String, pos: Vector3, id := "") -> void:
 	_pickup({"id": id, "model": model, "pos": [pos.x, pos.y, pos.z]})
 
-## «غبّور» (the reconciled Dust Lord) lives by the bag and hands you the lost buttons he found each time you come back
+## «غبّور» (the reconciled Dust Lord) lives by the bin and hands you the lost buttons he found each time you come back
 const GHUBBOUR_POS := Vector3(92.0, 0.0, 21.5)
 var _ghub_ready := true
 

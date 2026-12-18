@@ -37,7 +37,7 @@ func _ready() -> void:
 	hero = hub.player
 	hero.scripted = true; hero.invuln = 1e9
 	var L: Dictionary = hub.under_bed.L
-	spots = [Hub.BAG_FRONT, RoomWorld.v3(L.pencil) + Vector3(0, 0.1, 0), RoomWorld.v3(L.arena.trigger) + Vector3(2, -0.9, 1)]
+	spots = [Hub.BIN_FRONT, RoomWorld.v3(L.pencil) + Vector3(0, 0.1, 0), RoomWorld.v3(L.arena.trigger) + Vector3(2, -0.9, 1)]
 	if boss:   # fight the Dust Lord: get the pencil, walk into the arena, soak inside it while he attacks
 		hero.global_position = spots[1]
 		for i in 10: await get_tree().physics_frame

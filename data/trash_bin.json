@@ -1,0 +1,29 @@
+{
+ "_doc": "tools/blender/trash_bin.py. Game units, relative to the bin's bottom centre (game x, y up, z south).",
+ "rim_y": 7.6,
+ "rim_inner_y": 7.44,
+ "inner_r_top": 3.22,
+ "inner_r_bottom": 2.6,
+ "outer_r_top": 3.5,
+ "wall_t": 0.12,
+ "pile_min_y": 1.647,
+ "pile_median_y": 5.791,
+ "pile_max_y": 6.907,
+ "safety_floor_y": 1.397,
+ "emerge": [
+  0.7,
+  5.971,
+  1.05
+ ],
+ "balls": 28,
+ "worst_wall_poke": 0.0,
+ "tris": {
+  "bin": 5184,
+  "papers": 8960
+ },
+ "model_size": [
+  7.0,
+  7.6,
+  7.0
+ ]
+}
