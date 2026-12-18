@@ -6,7 +6,17 @@ var world: Hub
 var menus: Menus
 var _paused := false
 
+const SPLASH := "res://assets/brand/splash.png"
+
 func _ready() -> void:
+	# the same picture as the boot splash covers the room while it is built and its first frames render,
+	# then fades into the title: OS splash → boot splash → cover → title, one colour, no flash
+	var cover := CanvasLayer.new(); cover.layer = 128; add_child(cover)
+	var bg := ColorRect.new(); bg.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT); cover.add_child(bg)
+	var pic := TextureRect.new(); pic.texture = load(SPLASH); pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bg.add_child(pic)
 	world = Hub.new(); add_child(world)
 	world.paused.connect(_pause)
 	menus = Menus.new(); add_child(menus)
@@ -19,6 +29,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	world.setup_title()
 	menus.show_title()
+	for i in 4: await get_tree().process_frame   # first frames (shader/pipeline warm-up) stay hidden
+	var tw := create_tween(); tw.tween_property(bg, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(cover.queue_free)
 
 func _start_new() -> void:
 	Game.wipe_progress()
