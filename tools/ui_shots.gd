@@ -5,12 +5,17 @@ var out := "user://ui_shots"
 var main: Node
 
 func _ready() -> void:
+	var crashed := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
+		if a == "--crashed": crashed = true   # only the title with the "closed unexpectedly" note
 	DirAccess.make_dir_recursive_absolute(out)
 	Game.settings["layout"] = {}
+	Game.last_run_crashed = crashed
 	main = load("res://scenes/main.tscn").instantiate(); add_child(main)
-	await _wait(2.5); await shot("u1_title")
+	await _wait(2.5); await shot("u1_title_crashed" if crashed else "u1_title")
+	if crashed:
+		Game.last_run_crashed = false; print("SHOTS_DONE"); get_tree().quit(); return
 	main.menus.clear()
 	var w: Hub = main.world
 	w.resume_from_save()

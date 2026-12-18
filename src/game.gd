@@ -23,6 +23,9 @@ static func fresh_data() -> Dictionary:
 		"seen": [], "gear": {}, "buttons": 0, "hearts": 3, "picked": [], "hub_checkpoint": null}
 
 var _sfx_cache := {}
+var _audio_baked := false
+var _pending_music := ""
+var _bake_task := -1
 var _players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
 var _hitstop_t := 0.0
@@ -38,10 +41,12 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)   # save first, then quit
 	_setup_input()
 	load_game()
+	_check_last_run()
 	for i in 8:
 		var p := AudioStreamPlayer.new(); p.bus = "Master"; add_child(p); _players.append(p)
 	_music = AudioStreamPlayer.new(); add_child(_music)
 	apply_settings()
+	_bake_task = WorkerThreadPool.add_task(_bake_audio, true, "bake audio")
 
 # ───────────────────────── input ─────────────────────────
 func _setup_input() -> void:
@@ -177,6 +182,8 @@ func vibrate(ms := 30) -> void:
 # ───────────────────────── synthesized audio ─────────────────────────
 const RATE := 22050
 ## name: [wave, f0, f1, dur, vol, noise]
+## every music bed the game plays: [root_hz, tempo] (baked at start)
+const MUSIC := [[146.8, 112.0], [196.0, 96.0], [220.0, 92.0], [196.0, 84.0], [174.6, 78.0]]
 const SFX := {
 	"jump": ["sine", 260.0, 620.0, 0.16, 0.45, 0.0], "land": ["sine", 180.0, 70.0, 0.12, 0.5, 0.15],
 	"squish": ["sine", 140.0, 90.0, 0.2, 0.5, 0.25], "throw": ["tri", 500.0, 900.0, 0.12, 0.4, 0.1],
@@ -192,7 +199,9 @@ const SFX := {
 	"switch": ["square", 300.0, 600.0, 0.08, 0.3, 0.0], "rail": ["noise", 1500.0, 1500.0, 0.3, 0.12, 1.0],
 }
 
-func _synth(spec: Array) -> AudioStreamWAV:
+## pure (no shared state) so it can run on a worker thread
+static func _synth(spec: Array) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
 	var wave: String = spec[0]; var f0: float = spec[1]; var f1: float = spec[2]
 	var dur: float = spec[3]; var vol: float = spec[4]; var nz: float = spec[5]
 	var n := int(dur * RATE)
@@ -210,7 +219,7 @@ func _synth(spec: Array) -> AudioStreamWAV:
 			"saw": x = 2.0 * fposmod(ph, 1.0) - 1.0
 			_: x = 0.0
 		if nz > 0.0:
-			var r := randf() * 2.0 - 1.0
+			var r := rng.randf() * 2.0 - 1.0
 			lp += (r - lp) * clamp(f / RATE * 4.0, 0.02, 1.0)
 			x = lerp(x, lp * 2.5, nz)
 		var env: float = min(1.0, t * 40.0) * pow(1.0 - t, 2.0)
@@ -222,7 +231,7 @@ func _synth(spec: Array) -> AudioStreamWAV:
 func sfx(name: String, pitch := 1.0) -> void:
 	if not SFX.has(name) or float(settings.sfx) <= 0.0:
 		return
-	if not _sfx_cache.has(name):
+	if not _sfx_cache.has(name):   # normally baked at start; a short sound is cheap enough as a fallback
 		_sfx_cache[name] = _synth(SFX[name])
 	for p in _players:
 		if not p.playing:
@@ -231,56 +240,131 @@ func sfx(name: String, pitch := 1.0) -> void:
 
 ## A soft looping music bed (generated once): pad chord + plucked arpeggio, in the given root.
 func play_music(root_hz := 220.0, tempo := 92.0) -> void:
-	var key := "music_%d_%d" % [int(root_hz), int(tempo)]
+	var key := _music_key(root_hz, tempo)
 	if not _sfx_cache.has(key):
-		var beat := 60.0 / tempo
-		var bars := 4
-		var n := int(beat * 4 * bars * RATE)
-		var bytes := PackedByteArray(); bytes.resize(n * 2)
-		var prog := [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]]  # I vi IV V
-		var arp := [0, 1, 2, 1, 2, 1, 0, 2]
-		for i in n:
-			var t := float(i) / RATE
-			var bar := int(t / (beat * 4)) % bars
-			var chord: Array = prog[bar]
-			var x := 0.0
-			for semi in chord:
-				var f: float = root_hz * 0.5 * pow(2.0, float(semi) / 12.0)
-				x += sin(t * f * TAU) * 0.08 + sin(t * f * 2.003 * TAU) * 0.03
-			var step := int(t / (beat * 0.5))
-			var lt := fmod(t, beat * 0.5)
-			var semi2: int = chord[arp[step % 8]]
-			var f2: float = root_hz * pow(2.0, float(semi2) / 12.0)
-			x += sin(lt * f2 * TAU) * exp(-lt * 7.0) * 0.22
-			bytes.encode_s16(i * 2, int(clamp(x, -1.0, 1.0) * 30000.0))
-		var s := AudioStreamWAV.new()
-		s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = RATE; s.data = bytes
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = n
-		_sfx_cache[key] = s
-	if _music.stream != _sfx_cache[key]:
+		if not _audio_baked and MUSIC.has([root_hz, tempo]):
+			_pending_music = key   # still baking on the worker thread: starts the moment it is ready
+			return
+		_sfx_cache[key] = _make_music(root_hz, tempo)   # unknown track: build it here (slow, avoid)
+	_pending_music = ""
+	if _music.stream != _sfx_cache[key] or not _music.playing:
 		_music.stream = _sfx_cache[key]
 		_music.play()
 
+static func _music_key(root_hz: float, tempo: float) -> String:
+	return "music_%d_%d" % [int(root_hz), int(tempo)]
+
+## A soft looping music bed: pad chord + plucked arpeggio, in the given root. Pure, for the worker thread.
+static func _make_music(root_hz: float, tempo: float) -> AudioStreamWAV:
+	var beat := 60.0 / tempo
+	var bars := 4
+	var n := int(beat * 4 * bars * RATE)
+	var bytes := PackedByteArray(); bytes.resize(n * 2)
+	var prog := [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]]  # I vi IV V
+	var arp := [0, 1, 2, 1, 2, 1, 0, 2]
+	for i in n:
+		var t := float(i) / RATE
+		var bar := int(t / (beat * 4)) % bars
+		var chord: Array = prog[bar]
+		var x := 0.0
+		for semi in chord:
+			var f: float = root_hz * 0.5 * pow(2.0, float(semi) / 12.0)
+			x += sin(t * f * TAU) * 0.08 + sin(t * f * 2.003 * TAU) * 0.03
+		var step := int(t / (beat * 0.5))
+		var lt := fmod(t, beat * 0.5)
+		var semi2: int = chord[arp[step % 8]]
+		var f2: float = root_hz * pow(2.0, float(semi2) / 12.0)
+		x += sin(lt * f2 * TAU) * exp(-lt * 7.0) * 0.22
+		bytes.encode_s16(i * 2, int(clamp(x, -1.0, 1.0) * 30000.0))
+	var s := AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = RATE; s.data = bytes
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = n
+	return s
+
+## All sounds and music are generated once on a worker thread at start, so nothing freezes mid-game
+## (building the boss music on the main thread took ~1-2 s on a phone, right as the fight started).
+func _bake_audio() -> void:
+	var out := {}
+	for k in SFX: out[k] = _synth(SFX[k])
+	for m in MUSIC: out[_music_key(m[0], m[1])] = _make_music(m[0], m[1])
+	_merge_audio.call_deferred(out)
+
+func _merge_audio(baked: Dictionary) -> void:
+	for k in baked:
+		if not _sfx_cache.has(k): _sfx_cache[k] = baked[k]
+	_audio_baked = true
+	if _pending_music != "" and _sfx_cache.has(_pending_music):
+		_music.stream = _sfx_cache[_pending_music]; _music.play()
+	_pending_music = ""
+
+func wait_audio_baked() -> void:
+	if _bake_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_bake_task); _bake_task = -1
+
+func _exit_tree() -> void:
+	wait_audio_baked()   # never quit with the worker still running
+	_set_running(false)  # a clean quit is not a crash
+
 func stop_music() -> void:
+	_pending_music = ""
 	_music.stop()
 
 # ───────────────────────── app lifecycle ─────────────────────────
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST:
-			save_game(); get_tree().quit()
-		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			save_game(); _set_running(false); get_tree().quit()
+		NOTIFICATION_APPLICATION_PAUSED:
+			save_game(); _set_running(false)   # sent to the background: Android may kill us now, that is not a crash
+		NOTIFICATION_APPLICATION_RESUMED:
+			_set_running(true)
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			save_game()
 
-## Last lines of the engine log (user://logs/godot.log), for the «نسخ سجل الأخطاء» button.
+# ───────────────────────── crash marker ─────────────────────────
+## A flag file exists while the game runs in the foreground. If it is still there at launch, the last run
+## ended without going to the background or quitting: it closed unexpectedly (crash / killed while playing).
+const RUN_FLAG := "user://running.flag"
+var last_run_crashed := false
+
+func _check_last_run() -> void:
+	last_run_crashed = FileAccess.file_exists(RUN_FLAG)
+	_set_running(true)
+
+func _set_running(on: bool) -> void:
+	if on:
+		var f := FileAccess.open(RUN_FLAG, FileAccess.WRITE)
+		if f: f.store_string(Time.get_datetime_string_from_system()); f.close()
+	elif FileAccess.file_exists(RUN_FLAG):
+		DirAccess.remove_absolute(RUN_FLAG)
+
+## The engine log for the «نسخ سجل الأخطاء» button. Godot starts a fresh user://logs/godot.log every launch and
+## renames the old one, so after a crash the useful lines are in the PREVIOUS file: send both (previous first).
 func error_log(max_lines := 300) -> String:
-	var path := "user://logs/godot.log"
-	var head := "صُغير %s | %s %s | %s | fps %.0f\n" % [ProjectSettings.get_setting("application/config/version", "?"),
-		OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), fps]
+	var head := "صُغير %s | %s %s | %s | fps %.0f | last run closed unexpectedly: %s\n" % [
+		ProjectSettings.get_setting("application/config/version", "?"), OS.get_name(), OS.get_version(),
+		RenderingServer.get_video_adapter_name(), fps, "YES" if last_run_crashed else "no"]
+	var out := head
+	var prev := _previous_log()
+	if prev != "":
+		out += "\n===== previous run: %s =====\n" % prev.get_file() + _tail(prev, max_lines)
+	out += "\n===== this run =====\n" + _tail("user://logs/godot.log", max_lines)
+	return out
+
+static func _tail(path: String, max_lines: int) -> String:
 	if not FileAccess.file_exists(path):
-		return head + "(no log file)"
+		return "(no log file)"
 	var lines := FileAccess.get_file_as_string(path).split("\n")
-	return head + "\n".join(lines.slice(max(0, lines.size() - max_lines)))
+	return "\n".join(lines.slice(max(0, lines.size() - max_lines)))
+
+## newest rotated log (godot<date>.log); names sort by date
+static func _previous_log() -> String:
+	var d := DirAccess.open("user://logs")
+	if d == null: return ""
+	var best := ""
+	for f in d.get_files():
+		if f.ends_with(".log") and f != "godot.log" and f > best: best = f
+	return "user://logs/" + best if best != "" else ""
 
 func copy_error_log() -> void:
 	DisplayServer.clipboard_set(error_log())

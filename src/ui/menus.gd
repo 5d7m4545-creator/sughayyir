@@ -60,10 +60,20 @@ func show_title() -> void:
 		_btn(v, "بداية جديدة", func(): _confirm("تبي تبدأ من جديد؟ بينمسح تقدمك.", func(): start_new.emit()))
 	else:
 		_btn(v, "ابدأ ▶", func(): start_new.emit())
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); v.add_child(row)
-	_btn(row, "الفصول 📜", show_chapters).custom_minimum_size = Vector2(174, 70)
-	_btn(row, "الشخصيات 🃏", show_characters).custom_minimum_size = Vector2(174, 70)
-	_btn(v, "الإعدادات ⚙", func(): show_settings(show_title))
+	# one row for the three small doors: with a save there are 4 rows otherwise, and the last one fell off a 720p screen
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); v.add_child(row)
+	for d in [["الفصول 📜", show_chapters], ["الشخصيات 🃏", show_characters], ["الإعدادات ⚙", func(): show_settings(show_title)]]:
+		var b := _btn(row, d[0], d[1]); b.custom_minimum_size = Vector2(0, 70); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+	if Game.last_run_crashed:   # the last run closed unexpectedly: ask for the log (it holds the reason)
+		var box := PanelContainer.new(); panel.add_child(box)
+		var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.1, 0.05, 0.14, 0.82); sb.set_corner_radius_all(18)
+		sb.content_margin_left = 18; sb.content_margin_right = 18; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+		box.add_theme_stylebox_override("panel", sb)
+		box.anchor_left = 0.5; box.anchor_right = 0.97; box.anchor_top = 0.03; box.anchor_bottom = 0.03
+		var note := _lbl(box, "اللعبة انقفلت فجأة آخر مرة 😔\nمن الإعدادات اضغط «نسخ سجل الأخطاء» وأرسله لنا", 22)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_color_override("font_color", Color("ffd27a"))
 
 func _confirm(q: String, yes: Callable) -> void:
 	clear()

@@ -13,6 +13,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await _test_papers()
 	await _test_save()
+	await _test_audio_and_log()
 	await _test_size_and_throw()
 	await _test_boss()
 	await _test_zones()
@@ -141,3 +142,31 @@ func _test_zones() -> void:
 		var merged := z.get_node("Merged").get_child_count()
 		check(merged > 0 and merged < 40, "zone %s merged into %d draw groups" % [n, merged])
 		z.free()
+
+func _test_audio_and_log() -> void:
+	print("audio baked off the main thread + crash log:")
+	Game.wait_audio_baked()
+	for i in 3: await get_tree().process_frame   # the merge is deferred to the main thread
+	var all := true
+	for k in Game.SFX: all = all and Game._sfx_cache.has(k)
+	for m in Game.MUSIC: all = all and Game._sfx_cache.has(Game._music_key(m[0], m[1]))
+	check(all, "every sound and music bed is baked at start")
+	var t0 := Time.get_ticks_usec()
+	Game.play_music(146.8, 112.0)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	check(ms < 5.0, "starting the boss music costs no frame time (%.2f ms)" % ms)
+	Game.stop_music(); Game.play_music(146.8, 112.0)
+	check(Game._music.playing, "the same music starts again after a stop (second boss try is not silent)")
+	Game.stop_music()
+	# crash marker: a flag left from a run that never went to the background = closed unexpectedly
+	Game._set_running(true); Game._check_last_run()
+	check(Game.last_run_crashed, "a leftover run flag is reported as an unexpected close")
+	Game._set_running(false); Game._check_last_run()
+	check(not Game.last_run_crashed, "a clean previous run is not reported")
+	# the copied log carries the previous run (where a crash's lines are)
+	DirAccess.make_dir_recursive_absolute("user://logs")
+	var f := FileAccess.open("user://logs/godot2099-01-01T00.00.00.log", FileAccess.WRITE)
+	f.store_string("line before the crash\nTEST_PREVIOUS_RUN_MARKER"); f = null
+	var log := Game.error_log()
+	check(log.contains("TEST_PREVIOUS_RUN_MARKER") and log.contains("previous run"), "the copied log includes the previous run")
+	DirAccess.remove_absolute("user://logs/godot2099-01-01T00.00.00.log")
